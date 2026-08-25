@@ -268,7 +268,7 @@ export class ShortFictionPackagingAgent extends BaseAgent {
 
 export function parseShortFictionOutline(
   rawContent: string,
-  language: ShortFictionLanguage = "zh",
+  language: ShortFictionLanguage = "ko",
 ): ShortFictionOutline {
   const fallbackTitle = untitledShortTitle(language);
   const storyTitle = normalizeTitle(
@@ -285,7 +285,7 @@ export function parseShortFictionBatchDraft(
   options?: { readonly expectedChapters?: number; readonly language?: ShortFictionLanguage },
 ): ShortFictionBatchDraft {
   const expectedChapters = options?.expectedChapters ?? SHORT_FICTION_DEFAULT_CHAPTERS;
-  const language = options?.language ?? "zh";
+  const language = options?.language ?? "ko";
   const countingMode = resolveLengthCountingMode(language);
   const fallbackTitle = untitledShortTitle(language);
   const storyTitle = normalizeTitle(
@@ -350,9 +350,9 @@ export function findEmptyShortFictionChapters(draft: ShortFictionBatchDraft): nu
 
 export function renderShortFictionDraftMarkdown(
   draft: ShortFictionBatchDraft,
-  language: ShortFictionLanguage = "zh",
+  language: ShortFictionLanguage = "ko",
 ): string {
-  const hookHeading = language === "en" ? "## Opening Hook" : "## 开篇钩子";
+  const hookHeading = "## Opening Hook";
   return [
     `# ${draft.storyTitle}`,
     draft.openingHook ? `${hookHeading}\n\n${draft.openingHook}` : "",
@@ -467,10 +467,8 @@ function normalizeTitle(raw: string): string {
     .trim() ?? "";
 }
 
-function normalizeChapterTitle(raw: string, number: number, language: ShortFictionLanguage = "zh"): string {
-  const prefixPattern = language === "en"
-    ? new RegExp(`^Chapter\\s*${number}\\s*[:：.\\-–—]?\\s*`, "i")
-    : new RegExp(`^第\\s*${number}\\s*章\\s*`);
+function normalizeChapterTitle(raw: string, number: number, language: ShortFictionLanguage = "ko"): string {
+  const prefixPattern = new RegExp(`^Chapter\\s*${number}\\s*[:：.\\-–—]?\\s*`, "i");
   const title = normalizeTitle(raw).replace(prefixPattern, "").trim();
   return title || fallbackChapterTitle(number, language);
 }
@@ -478,7 +476,7 @@ function normalizeChapterTitle(raw: string, number: number, language: ShortFicti
 export function formatShortFictionChapterHeading(
   number: number,
   title: string,
-  language: ShortFictionLanguage = "zh",
+  language: ShortFictionLanguage = "ko",
 ): string {
   const trimmed = title.trim();
   if (!trimmed) return fallbackChapterTitle(number, language);
@@ -491,11 +489,11 @@ export function formatShortFictionChapterHeading(
 }
 
 function untitledShortTitle(language: ShortFictionLanguage): string {
-  return language === "en" ? "Untitled Short Story" : "未命名短篇";
+  return "Untitled Short Story";
 }
 
 function fallbackChapterTitle(number: number, language: ShortFictionLanguage): string {
-  return language === "en" ? `Chapter ${number}` : `第${number}章`;
+  return `Chapter ${number}`;
 }
 
 // charsPerChapter is the language's native unit (zh chars / en words). The 2.2

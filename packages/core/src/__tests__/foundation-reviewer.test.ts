@@ -54,7 +54,7 @@ describe("FoundationReviewerAgent", () => {
     });
 
     await agent.review({
-      language: "zh",
+      language: "ko",
       mode: "original",
       targetChapters: 8,
       foundation: {
@@ -67,9 +67,9 @@ describe("FoundationReviewerAgent", () => {
     });
 
     const messages = chatSpy.mock.calls[0]?.[0] as Array<{ role: string; content: string }>;
-    expect(messages[0]?.content).toContain("用户要求的8章");
-    expect(messages[0]?.content).toContain("前5章");
-    expect(messages[0]?.content).toContain("连续8章");
+    expect(messages[0]?.content).toContain("requested 8 chapters");
+    expect(messages[0]?.content).toContain("first 5 chapters");
+    expect(messages[0]?.content).toContain("for 8 chapters");
     expect(messages[0]?.content).not.toContain("支撑40章");
     expect(messages[0]?.content).not.toContain("连续10章");
   });
@@ -110,7 +110,7 @@ describe("FoundationReviewerAgent", () => {
     });
 
     await agent.review({
-      language: "zh",
+      language: "ko",
       mode: "fanfic",
       sourceCanon: `${"正典".repeat(9000)}\nSOURCE_CANON_TAIL_MARKER`,
       styleGuide: `${"文风".repeat(3000)}\nSTYLE_GUIDE_TAIL_MARKER`,
@@ -153,7 +153,7 @@ describe("FoundationReviewerAgent", () => {
     });
 
     await expect(agent.review({
-      language: "zh",
+      language: "ko",
       mode: "original",
       targetChapters: 60,
       foundation: {

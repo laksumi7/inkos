@@ -22,7 +22,7 @@ function chapterEntry(number: number, title: string, wordCount: number): Chapter
 
 async function setupBook(params: {
   readonly bookId: string;
-  readonly language?: "zh" | "en";
+  readonly language?: "ko" | "en";
   readonly chapters: ReadonlyArray<{ readonly file: string; readonly content: string }>;
   readonly index: ReadonlyArray<ChapterMeta>;
 }): Promise<{ readonly root: string; readonly bookDir: string }> {
@@ -31,7 +31,7 @@ async function setupBook(params: {
   await mkdir(join(bookDir, "chapters"), { recursive: true });
   await writeFile(
     join(bookDir, "book.json"),
-    JSON.stringify({ id: params.bookId, title: params.bookId, language: params.language ?? "zh" }),
+    JSON.stringify({ id: params.bookId, title: params.bookId, language: params.language ?? "ko" }),
     "utf-8",
   );
   for (const chapter of params.chapters) {
@@ -61,7 +61,7 @@ describe("syncChapterWordCounts", () => {
     const result = await syncChapterWordCounts(state, "driftbook");
 
     expect(result.bookId).toBe("driftbook");
-    expect(result.countingMode).toBe("zh_chars");
+    expect(result.countingMode).toBe("ko_chars");
     expect(result.checkedChapters).toBe(2);
     expect(result.changes).toEqual([
       { number: 1, title: "起风", previousWordCount: 3000, wordCount: 9 },

@@ -18,7 +18,7 @@ export interface PostWriteViolation {
 
 export function normalizePostWriteSurface(
   content: string,
-  languageOverride?: "zh" | "en",
+  languageOverride?: "ko" | "en",
 ): string {
   let normalized = stripPostWriteMetaLines(content);
   if (languageOverride !== "en") {
@@ -82,7 +82,7 @@ export function validatePostWrite(
   content: string,
   genreProfile: GenreProfile,
   bookRules: BookRules | null,
-  languageOverride?: "zh" | "en",
+  languageOverride?: "ko" | "en",
 ): ReadonlyArray<PostWriteViolation> {
   const violations: PostWriteViolation[] = [];
 
@@ -273,7 +273,7 @@ export function validatePostWrite(
     });
   }
 
-  violations.push(...detectParagraphShapeWarnings(content, "zh"));
+  violations.push(...detectParagraphShapeWarnings(content, "ko"));
 
   // 11. Book-level prohibitions
   // Short prohibitions (2-30 chars): exact substring match
@@ -354,7 +354,7 @@ function detectFirstPersonInnerStateSlip(content: string): string | null {
 export function detectCrossChapterRepetition(
   currentContent: string,
   recentChaptersContent: string,
-  language: "zh" | "en" = "zh",
+  language: "ko" | "en" = "ko",
 ): ReadonlyArray<PostWriteViolation> {
   if (!recentChaptersContent || recentChaptersContent.length < 100) return [];
 
@@ -418,7 +418,7 @@ export function detectCrossChapterRepetition(
 export function detectParagraphLengthDrift(
   currentContent: string,
   recentChaptersContent: string,
-  language: "zh" | "en" = "zh",
+  language: "ko" | "en" = "ko",
 ): ReadonlyArray<PostWriteViolation> {
   if (!recentChaptersContent || recentChaptersContent.trim().length === 0) return [];
 
@@ -438,18 +438,11 @@ export function detectParagraphLengthDrift(
   const dropPercent = Math.round((1 - shrinkRatio) * 100);
 
   return [
-    language === "en"
-      ? {
+    {
           rule: "Paragraph density drift",
           severity: "warning",
           description: `Average paragraph length dropped from ${Math.round(recent.averageLength)} to ${Math.round(current.averageLength)} characters (${dropPercent}% shorter) compared with recent chapters.`,
           suggestion: "Let action, observation, and reaction share paragraphs more often instead of cutting every beat into a single short line.",
-        }
-      : {
-          rule: "段落密度漂移",
-          severity: "warning",
-          description: `当前章平均段长从近期章节的${Math.round(recent.averageLength)}字降到${Math.round(current.averageLength)}字，缩短了${dropPercent}%。`,
-          suggestion: "不要把每个动作都切成单独短句；适当把动作、观察和反应并入同一段，恢复段落层次。",
         },
   ];
 }
@@ -543,43 +536,29 @@ function validatePostWriteEnglish(
 function appendParagraphShapeWarnings(
   violations: PostWriteViolation[],
   content: string,
-  language: "zh" | "en",
+  language: "ko" | "en",
 ): void {
   const shape = analyzeParagraphShape(content, language);
   if (shape.paragraphs.length < 4) return;
 
   if (shape.shortParagraphs.length >= 4 && shape.shortRatio >= 0.6) {
     violations.push(
-      language === "en"
-        ? {
+      {
             rule: "Paragraph fragmentation",
             severity: "warning",
             description: `${shape.shortParagraphs.length} of ${shape.paragraphs.length} paragraphs are shorter than ${shape.shortThreshold} characters.`,
             suggestion: "Merge adjacent action, observation, and reaction beats so the chapter does not collapse into one-line paragraphs.",
-          }
-        : {
-            rule: "段落过碎",
-            severity: "warning",
-            description: `${shape.paragraphs.length}个段落里有${shape.shortParagraphs.length}个不足${shape.shortThreshold}字，段落被切得过碎。`,
-            suggestion: "把相邻的动作、观察、反应适当并段，不要每句话都单独起段。",
           },
     );
   }
 
   if (shape.maxConsecutiveShort >= 3) {
     violations.push(
-      language === "en"
-        ? {
+      {
             rule: "Consecutive short paragraphs",
             severity: "warning",
             description: `${shape.maxConsecutiveShort} short paragraphs appear back to back.`,
             suggestion: "Break the one-beat-per-paragraph rhythm by folding connected beats into fuller paragraphs.",
-          }
-        : {
-            rule: "连续短段",
-            severity: "warning",
-            description: `连续出现${shape.maxConsecutiveShort}个不足${shape.shortThreshold}字的短段，容易形成短句堆砌。`,
-            suggestion: "把连续的碎动作重新编组，至少让一个段落承载完整的动作链或情绪推进。",
           },
     );
   }
@@ -587,7 +566,7 @@ function appendParagraphShapeWarnings(
 
 export function detectParagraphShapeWarnings(
   content: string,
-  language: "zh" | "en" = "zh",
+  language: "ko" | "en" = "ko",
 ): ReadonlyArray<PostWriteViolation> {
   const violations: PostWriteViolation[] = [];
   appendParagraphShapeWarnings(violations, content, language);
@@ -599,7 +578,7 @@ function isDialogueParagraph(paragraph: string): boolean {
   return /^[""「『'《]/.test(trimmed) || /^[""]/.test(trimmed) || /^——/.test(trimmed);
 }
 
-function analyzeParagraphShape(content: string, language: "zh" | "en"): ParagraphShape {
+function analyzeParagraphShape(content: string, language: "ko" | "en"): ParagraphShape {
   const paragraphs = extractParagraphs(content);
   // Exclude dialogue lines from short paragraph counting — dialogue is naturally short
   const narrativeParagraphs = paragraphs.filter((p) => !isDialogueParagraph(p));
@@ -714,7 +693,7 @@ export function detectDuplicateTitle(
 export function resolveDuplicateTitle(
   newTitle: string,
   existingTitles: ReadonlyArray<string>,
-  language: "zh" | "en" = "zh",
+  language: "ko" | "en" = "ko",
   options?: {
     readonly content?: string;
   },
@@ -736,9 +715,7 @@ export function resolveDuplicateTitle(
 
     let counter = 2;
     while (counter < 100) {
-      const candidate = language === "en"
-        ? `${trimmed} (${counter})`
-        : `${trimmed}（${counter}）`;
+      const candidate = `${trimmed} (${counter})`;
       if (detectDuplicateTitle(candidate, existingTitles).length === 0) {
         return { title: candidate, issues: duplicateIssues };
       }
@@ -768,7 +745,7 @@ export function resolveDuplicateTitle(
 function detectTitleCollapse(
   newTitle: string,
   existingTitles: ReadonlyArray<string>,
-  language: "zh" | "en",
+  language: "ko" | "en",
 ): ReadonlyArray<PostWriteViolation> {
   const recentTitles = existingTitles
     .map((title) => title.trim())
@@ -796,18 +773,11 @@ function detectTitleCollapse(
   }
 
   return [
-    language === "en"
-      ? {
+    {
           rule: "title-collapse",
           severity: "warning",
           description: `Chapter title "${newTitle}" keeps leaning on the recent "${titlePressure.repeatedToken}" title shell.`,
           suggestion: "Rename the chapter around a new image, action, consequence, or character focus.",
-        }
-      : {
-          rule: "title-collapse",
-          severity: "warning",
-          description: `章节标题"${newTitle}"仍在沿用近期围绕“${titlePressure.repeatedToken}”的命名壳。`,
-          suggestion: "换一个新的意象、动作、后果或人物焦点来命名。",
         },
   ];
 }
@@ -815,7 +785,7 @@ function detectTitleCollapse(
 function regenerateDuplicateTitle(
   baseTitle: string,
   existingTitles: ReadonlyArray<string>,
-  language: "zh" | "en",
+  language: "ko" | "en",
   content?: string,
 ): string | undefined {
   if (!content || !content.trim()) {
@@ -829,15 +799,13 @@ function regenerateDuplicateTitle(
     return undefined;
   }
 
-  return language === "en"
-    ? `${baseTitle}: ${qualifier}`
-    : `${baseTitle}：${qualifier}`;
+  return `${baseTitle}: ${qualifier}`;
 }
 
 function regenerateCollapsedTitle(
   baseTitle: string,
   existingTitles: ReadonlyArray<string>,
-  language: "zh" | "en",
+  language: "ko" | "en",
   content?: string,
 ): string | undefined {
   if (!content || !content.trim()) {

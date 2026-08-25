@@ -38,7 +38,7 @@ export interface ScriptCreationRunOptions {
   readonly requirements?: string;
   readonly episodeCount?: number;
   readonly episodeDuration?: string;
-  readonly language?: "zh" | "en";
+  readonly language?: "ko" | "en";
   readonly projectId?: string;
   readonly outDir?: string;
   readonly onProgress?: (message: string) => void;
@@ -57,7 +57,7 @@ export interface StoryboardCreationRunOptions {
   readonly aspectRatio?: string;
   readonly granularity?: string;
   readonly maxShots?: number;
-  readonly language?: "zh" | "en";
+  readonly language?: "ko" | "en";
   readonly projectId?: string;
   readonly outDir?: string;
   readonly onProgress?: (message: string) => void;
@@ -77,7 +77,7 @@ export interface InteractiveFilmCreationRunOptions {
   readonly episodeDuration?: string;
   readonly budget?: string;
   readonly referenceMode?: string;
-  readonly language?: "zh" | "en";
+  readonly language?: "ko" | "en";
   readonly projectId?: string;
   readonly outDir?: string;
   readonly onProgress?: (message: string) => void;
@@ -172,7 +172,7 @@ export async function runScriptCreation(
   options.onProgress?.("Writing script draft...");
   const agent = new ScriptCreationAgent(options.runtime);
   const script = normalizeScriptEpisodeEndLabels(await agent.writeScript(input));
-  assertScriptDeliverable(script, options.language ?? "zh");
+  assertScriptDeliverable(script, options.language ?? "ko");
   const artifacts = [
     textArtifact(join(baseDir, "script-spec.md"), spec),
     textArtifact(join(baseDir, "script.md"), script),
@@ -200,9 +200,9 @@ export async function runScriptCreation(
   };
 }
 
-function assertScriptDeliverable(script: string, language: "zh" | "en"): void {
-  const characterHeadings = language === "en" ? ["Characters"] : ["人物", "Characters"];
-  const scriptHeadings = language === "en" ? ["Script"] : ["剧本正文", "Script"];
+function assertScriptDeliverable(script: string, language: "ko" | "en"): void {
+  const characterHeadings = ["Characters"];
+  const scriptHeadings = ["Script"];
   const body = extractMarkdownSection(
     script,
     scriptHeadings,
@@ -211,9 +211,7 @@ function assertScriptDeliverable(script: string, language: "zh" | "en"): void {
   const scriptSectionCount = countMarkdownSections(script, scriptHeadings);
   if (!body?.trim() || characterSectionCount !== 1 || scriptSectionCount !== 1) {
     throw new Error(
-      language === "en"
-        ? "Script production did not return exactly one `## Characters` and one non-empty `## Script` deliverable. No artifacts were committed."
-        : "剧本生产没有返回且仅返回一份 `## 人物` 和一份非空 `## 剧本正文` 交付段，未提交任何产物。",
+      "Script production did not return exactly one `## Characters` and one non-empty `## Script` deliverable. No artifacts were committed.",
     );
   }
 }
@@ -509,9 +507,7 @@ async function createInteractiveFilmStoryGraph(
     readonly onProgress?: (message: string) => void;
   },
 ): Promise<StoryGraph> {
-  args.onProgress?.(args.input.language === "en"
-    ? "Building the playable story graph through the structured authoring harness..."
-    : "正在通过结构化创作内核生成可玩故事图谱……");
+  args.onProgress?.("Building the playable story graph through the structured authoring harness...");
   return generateStoryGraph(runtime.client, runtime.model, {
     projectId: args.projectId,
     title: args.title,
@@ -530,8 +526,7 @@ function buildInteractiveFilmGraphPremise(
   script: string,
   imagePrompts: string,
 ): string {
-  if ((input.language ?? "zh") === "en") {
-    return [
+  return [
       `Creation brief: ${input.requirements}`,
       input.targetAudience ? `Target audience: ${input.targetAudience}` : "",
       input.episodeCount ? `Segments/episodes: ${input.episodeCount}` : "",
@@ -543,19 +538,6 @@ function buildInteractiveFilmGraphPremise(
       `Interactive script:\n${script}`,
       `Image prompts:\n${imagePrompts}`,
     ].filter(Boolean).join("\n\n");
-  }
-  return [
-    `创作需求：${input.requirements}`,
-    input.targetAudience ? `目标受众：${input.targetAudience}` : "",
-    input.episodeCount ? `段落/集数：${input.episodeCount}` : "",
-    input.episodeDuration ? `单段时长：${input.episodeDuration}` : "",
-    input.budget ? `预算：${input.budget}` : "",
-    input.referenceMode ? `参考模式：${input.referenceMode}` : "",
-    `剧情树：\n${storyTree}`,
-    `变量旗标：\n${flags}`,
-    `互动剧本：\n${script}`,
-    `图像提示词：\n${imagePrompts}`,
-  ].filter(Boolean).join("\n\n");
 }
 
 function formatError(error: unknown): string {
@@ -638,9 +620,9 @@ async function ensureProjectDir(projectRoot: string, relativePath: string): Prom
 function mergeRequirements(
   instruction: string,
   requirements: string | undefined,
-  language: "zh" | "en" = "zh",
+  language: "ko" | "en" = "ko",
 ): string {
-  const extraLabel = language === "en" ? "Additional requirements:" : "补充要求：";
+  const extraLabel = "Additional requirements:";
   return [
     instruction.trim(),
     requirements?.trim() ? `\n${extraLabel}\n${requirements.trim()}` : "",

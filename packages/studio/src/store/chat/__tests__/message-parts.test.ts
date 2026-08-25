@@ -354,7 +354,7 @@ describe("buildPartsFromEvents", () => {
 
 describe("buildPartsFromEvents in English app language", () => {
   afterEach(() => {
-    setAppLanguage("zh");
+    setAppLanguage("ko");
   });
 
   it("resolves agent and tool labels in English", () => {

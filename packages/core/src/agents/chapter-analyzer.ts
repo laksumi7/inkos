@@ -129,48 +129,31 @@ export class ChapterAnalyzerAgent extends BaseAgent {
       emotionalArcs: emotionalWorkingSet,
       characterMatrix: matrixWorkingSet,
       bibleBlock: !governedMode && storyBible !== this.missingFilePlaceholder(resolvedLanguage)
-        ? resolvedLanguage === "en"
-          ? `\n## Story Bible\n${storyBible}\n`
-          : `\n## 世界观设定\n${storyBible}\n`
+        ? `\n## Story Bible\n${storyBible}\n`
         : "",
       outlineOrControlBlock: reducedControlBlock || (
         volumeOutline !== this.missingFilePlaceholder(resolvedLanguage)
-          ? resolvedLanguage === "en"
-            ? `\n## Volume Outline\n${volumeOutline}\n`
-            : `\n## 卷纲\n${volumeOutline}\n`
-          : ""
-      ),
+          ? `\n## Volume Outline\n${volumeOutline}\n`
+          : ""),
       hooksBlock: governedMemoryBlocks?.hooksBlock
         ?? (
           hooksWorkingSet !== this.missingFilePlaceholder(resolvedLanguage)
-            ? resolvedLanguage === "en"
-              ? `\n## Current Hooks\n${hooksWorkingSet}\n`
-              : `\n## 当前伏笔池\n${hooksWorkingSet}\n`
-            : ""
-        ),
+            ? `\n## Current Hooks\n${hooksWorkingSet}\n`
+            : ""),
       summariesBlock: governedMemoryBlocks?.summariesBlock
         ?? (
           chapterSummaries !== this.missingFilePlaceholder(resolvedLanguage)
-            ? resolvedLanguage === "en"
-              ? `\n## Existing Chapter Summaries\n${chapterSummaries}\n`
-              : `\n## 已有章节摘要\n${chapterSummaries}\n`
-            : ""
-        ),
+            ? `\n## Existing Chapter Summaries\n${chapterSummaries}\n`
+            : ""),
       volumeSummariesBlock: governedMemoryBlocks?.volumeSummariesBlock ?? "",
       subplotBlock: subplotWorkingSet !== this.missingFilePlaceholder(resolvedLanguage)
-        ? resolvedLanguage === "en"
-          ? `\n## Current Subplot Board\n${subplotWorkingSet}\n`
-          : `\n## 当前支线进度板\n${subplotWorkingSet}\n`
+        ? `\n## Current Subplot Board\n${subplotWorkingSet}\n`
         : "",
       emotionalBlock: emotionalWorkingSet !== this.missingFilePlaceholder(resolvedLanguage)
-        ? resolvedLanguage === "en"
-          ? `\n## Current Emotional Arcs\n${emotionalWorkingSet}\n`
-          : `\n## 当前情感弧线\n${emotionalWorkingSet}\n`
+        ? `\n## Current Emotional Arcs\n${emotionalWorkingSet}\n`
         : "",
       matrixBlock: matrixWorkingSet !== this.missingFilePlaceholder(resolvedLanguage)
-        ? resolvedLanguage === "en"
-          ? `\n## Current Character Matrix\n${matrixWorkingSet}\n`
-          : `\n## 当前角色交互矩阵\n${matrixWorkingSet}\n`
+        ? `\n## Current Character Matrix\n${matrixWorkingSet}\n`
         : "",
     });
 
@@ -215,16 +198,13 @@ export class ChapterAnalyzerAgent extends BaseAgent {
     genreProfile: GenreProfile,
     genreBody: string,
     bookRulesBody: string,
-    language: "zh" | "en",
+    language: "ko" | "en",
   ): string {
-    if (language === "en") {
-      const numericalBlock = genreProfile.numericalSystem
-        ? "\n- This genre tracks numerical/resources systems; UPDATED_LEDGER must capture every resource change shown in the chapter."
-        : "\n- This genre has no numerical system; leave UPDATED_LEDGER empty.";
+    const numericalBlock = genreProfile.numericalSystem
+      ? "\n- This genre tracks numerical/resources systems; UPDATED_LEDGER must capture every resource change shown in the chapter."
+      : "\n- This genre has no numerical system; leave UPDATED_LEDGER empty.";
 
-      return `【LANGUAGE OVERRIDE】ALL output MUST be in English. The === TAG === markers remain unchanged.
-
-You are a fiction continuity analyst. Analyze a finished chapter, extract every state change, and update the tracking files.
+    return `You are a fiction continuity analyst. Analyze a finished chapter, extract every state change, and update the tracking files.
 
 ## Working Mode
 
@@ -324,117 +304,10 @@ Updated character matrix (one ## section per character, bullet-list fields):
 2. Every factual change in the chapter must appear in the corresponding tracking file.
 3. Do not miss resource changes, movement, relationship changes, or information changes.
 4. Information boundaries in the character matrix must stay exact: each character only knows what they directly witnessed or learned.`;
-    }
-
-    const numericalBlock = genreProfile.numericalSystem
-      ? `\n- 本题材有数值/资源体系，你必须在 UPDATED_LEDGER 中追踪正文中出现的所有资源变动`
-      : `\n- 本题材无数值系统，UPDATED_LEDGER 留空`;
-
-    return `你是小说连续性分析师。你的任务是分析一章已完成的小说正文，从中提取所有状态变化并更新追踪文件。
-
-## 工作模式
-
-你不是在写作，而是在分析已有正文。你需要：
-1. 仔细阅读正文，提取所有关键信息
-2. 基于"当前追踪文件"做增量更新
-3. 输出格式与写作模块完全一致
-
-## 分析维度
-
-从正文中提取以下信息：
-- 角色出场、退场、状态变化（受伤/突破/死亡等）
-- 位置移动、场景转换
-- 物品/资源的获得与消耗
-- 伏笔的埋设、推进、回收
-- 情感弧线变化
-- 支线进展
-- 角色间关系变化、新的信息边界
-
-## 书籍信息
-
-- 标题：${book.title}
-- 题材：${genreProfile.name}（${book.genre}）
-- 平台：${book.platform}
-${numericalBlock}
-
-## 题材特征
-
-${genreBody}
-
-${bookRulesBody ? `## 本书规则\n\n${bookRulesBody}` : ""}
-
-## 输出格式（必须严格遵循）
-
-使用 === TAG === 分隔各部分，与写作模块完全一致：
-
-=== CHAPTER_TITLE ===
-（从正文标题行提取或推断章节标题，只输出标题文字）
-
-=== CHAPTER_CONTENT ===
-（原样输出正文内容，不做任何修改）
-
-=== PRE_WRITE_CHECK ===
-（留空，分析模式不需要写作自检）
-
-=== POST_SETTLEMENT ===
-（留空，分析模式不需要写后结算）
-
-=== UPDATED_STATE ===
-更新后的状态卡（Markdown表格），反映本章结束时的最新状态：
-| 字段 | 值 |
-|------|-----|
-| 当前章节 | {章节号} |
-| 当前位置 | ... |
-| 主角状态 | ... |
-| 当前目标 | ... |
-| 当前限制 | ... |
-| 当前敌我 | ... |
-| 当前冲突 | ... |
-
-=== UPDATED_LEDGER ===
-（如有数值系统：更新后的完整资源账本表格；无则留空）
-
-=== UPDATED_HOOKS ===
-更新后的伏笔池（Markdown表格），包含所有已知伏笔的最新状态：
-| hook_id | 起始章节 | 类型 | 状态 | 最近推进 | 预期回收 | 回收节奏 | 备注 |
-
-=== CHAPTER_SUMMARY ===
-本章摘要（Markdown表格行）：
-| 章节 | 标题 | 出场人物 | 关键事件 | 状态变化 | 伏笔动态 | 情绪基调 | 章节类型 |
-
-=== UPDATED_SUBPLOTS ===
-更新后的支线进度板（Markdown表格）
-
-=== UPDATED_EMOTIONAL_ARCS ===
-更新后的情感弧线（Markdown表格）
-
-=== UPDATED_CHARACTER_MATRIX ===
-更新后的角色矩阵（每个角色一个 ## 块，字段用 bullet list）：
-
-## 角色名
-- **定位**: 主角 / 反派 / 盟友 / 配角 / 提及
-- **标签**: 核心身份标签
-- **反差**: 打破刻板印象的独特细节
-- **说话**: 说话风格概述
-- **性格**: 性格底色
-- **动机**: 根本驱动力
-- **当前**: 本章即时目标
-- **关系**: 某角色(关系性质/Ch#) | ...
-- **已知**: 该角色已知的信息（仅限亲历或被告知）
-- **未知**: 该角色不知道的信息
-
-（每个角色重复以上格式。新角色追加新 ## 块，已有角色做增量更新。）
-
-## 关键规则
-
-1. 状态卡和伏笔池必须基于"当前追踪文件"做增量更新，不是从零开始
-2. 正文中的每一个事实性变化都必须反映在对应的追踪文件中
-3. 不要遗漏细节：数值变化、位置变化、关系变化、信息变化都要记录
-4. 角色矩阵中的"已知/未知"要准确——角色只知道他在场时发生的事`;
   }
 
   private buildUserPrompt(params: {
-    readonly language: "zh" | "en";
+    readonly language: "ko" | "en";
     readonly chapterNumber: number;
     readonly chapterContent: string;
     readonly chapterTitle?: string;
@@ -454,16 +327,15 @@ ${bookRulesBody ? `## 本书规则\n\n${bookRulesBody}` : ""}
     readonly bibleBlock: string;
     readonly outlineOrControlBlock: string;
   }): string {
-    if (params.language === "en") {
-      const titleLine = params.chapterTitle
-        ? `Chapter Title: ${params.chapterTitle}\n`
-        : "";
+    const titleLine = params.chapterTitle
+      ? `Chapter Title: ${params.chapterTitle}\n`
+      : "";
 
-      const ledgerBlock = params.ledger
-        ? `\n## Current Resource Ledger\n${params.ledger}\n`
-        : "";
+    const ledgerBlock = params.ledger
+      ? `\n## Current Resource Ledger\n${params.ledger}\n`
+      : "";
 
-      return `Analyze chapter ${params.chapterNumber} and update all tracking files.
+    return `Analyze chapter ${params.chapterNumber} and update all tracking files.
 ${titleLine}
 ## Chapter Content
 
@@ -475,35 +347,13 @@ ${ledgerBlock}
 ${params.hooksBlock}${params.volumeSummariesBlock}${params.subplotBlock}${params.emotionalBlock}${params.matrixBlock}${params.summariesBlock}${params.outlineOrControlBlock}${params.bibleBlock}
 
 Please return the result strictly in the === TAG === format.`;
-    }
-
-    const titleLine = params.chapterTitle
-      ? `章节标题：${params.chapterTitle}\n`
-      : "";
-
-    const ledgerBlock = params.ledger
-      ? `\n## 当前资源账本\n${params.ledger}\n`
-      : "";
-
-    return `请分析第${params.chapterNumber}章正文，更新所有追踪文件。
-${titleLine}
-## 正文内容
-
-${params.chapterContent}
-
-## 当前状态卡
-${params.currentState}
-${ledgerBlock}
-${params.hooksBlock}${params.volumeSummariesBlock}${params.subplotBlock}${params.emotionalBlock}${params.matrixBlock}${params.summariesBlock}${params.outlineOrControlBlock}${params.bibleBlock}
-
-请严格按照 === TAG === 格式输出分析结果。`;
   }
 
   private buildReducedControlBlock(
     chapterIntent: string,
     contextPackage: ContextPackage,
     ruleStack: RuleStack,
-    language: "zh" | "en",
+    language: "ko" | "en",
   ): string {
     const selectedContext = contextPackage.selectedContext
       .map((entry) => `- ${entry.source}: ${entry.reason}${entry.excerpt ? ` | ${entry.excerpt}` : ""}`)
@@ -514,8 +364,7 @@ ${params.hooksBlock}${params.volumeSummariesBlock}${params.subplotBlock}${params
         .join("\n")
       : "- none";
 
-    return language === "en"
-      ? `\n## Chapter Control Inputs (compiled by Planner/Composer)
+    return `\n## Chapter Control Inputs (compiled by Planner/Composer)
 ${chapterIntent}
 
 ### Selected Context
@@ -527,19 +376,6 @@ ${selectedContext || "- none"}
 - Diagnostic rules: ${ruleStack.sections.diagnostic.join(", ") || "(none)"}
 
 ### Active Overrides
-${overrides}\n`
-      : `\n## 本章控制输入（由 Planner/Composer 编译）
-${chapterIntent}
-
-### 已选上下文
-${selectedContext || "- none"}
-
-### 规则栈
-- 硬护栏：${ruleStack.sections.hard.join("、") || "(无)"}
-- 软约束：${ruleStack.sections.soft.join("、") || "(无)"}
-- 诊断规则：${ruleStack.sections.diagnostic.join("、") || "(无)"}
-
-### 当前覆盖
 ${overrides}\n`;
   }
 
@@ -550,7 +386,7 @@ ${overrides}\n`;
   }
 
   private findOutlineNode(volumeOutline: string, chapterNumber: number): string | undefined {
-    if (!volumeOutline || volumeOutline === this.missingFilePlaceholder("zh") || volumeOutline === this.missingFilePlaceholder("en")) {
+    if (!volumeOutline || volumeOutline === this.missingFilePlaceholder("ko") || volumeOutline === this.missingFilePlaceholder("en")) {
       return undefined;
     }
 
@@ -579,19 +415,14 @@ ${overrides}\n`;
       mood: string;
       chapterType: string;
     }>,
-    language: "zh" | "en",
+    language: "ko" | "en",
   ): string {
     if (summaries.length === 0) {
       return this.missingFilePlaceholder(language);
     }
 
-    const header = language === "en"
-      ? [
+    const header = [
           "| Chapter | Title | Characters | Key Events | State Changes | Hook Activity | Mood | Chapter Type |",
-          "| --- | --- | --- | --- | --- | --- | --- | --- |",
-        ]
-      : [
-          "| 章节 | 标题 | 出场人物 | 关键事件 | 状态变化 | 伏笔动态 | 情绪基调 | 章节类型 |",
           "| --- | --- | --- | --- | --- | --- | --- | --- |",
         ];
 
@@ -616,7 +447,7 @@ ${overrides}\n`;
     return value.replace(/\|/g, "\\|").replace(/\n/g, "<br>");
   }
 
-  private async readFileOrDefault(path: string, language: "zh" | "en"): Promise<string> {
+  private async readFileOrDefault(path: string, language: "ko" | "en"): Promise<string> {
     try {
       return await readFile(path, "utf-8");
     } catch {
@@ -624,11 +455,11 @@ ${overrides}\n`;
     }
   }
 
-  private missingFilePlaceholder(language: "zh" | "en"): string {
-    return language === "en" ? "(file not created yet)" : "(文件尚未创建)";
+  private missingFilePlaceholder(language: "ko" | "en"): string {
+    return "(file not created yet)";
   }
 
-  private defaultChapterTitle(chapterNumber: number, language: "zh" | "en"): string {
-    return language === "en" ? `Chapter ${chapterNumber}` : `第${chapterNumber}章`;
+  private defaultChapterTitle(chapterNumber: number, language: "ko" | "en"): string {
+    return `Chapter ${chapterNumber}`;
   }
 }

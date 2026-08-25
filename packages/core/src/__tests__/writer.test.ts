@@ -98,7 +98,7 @@ describe("WriterAgent", () => {
         updatedCharacterMatrix: "# 角色矩阵\n",
         postWriteErrors: [],
         postWriteWarnings: [],
-      }, false, "zh");
+      }, false, "ko");
 
       expect(await readFile(join(bookDir, "chapters", "0002_雨夜对账.md"), "utf-8"))
         .toContain("林秋在雨夜重新核对账本");
@@ -146,7 +146,7 @@ describe("WriterAgent", () => {
           readonly activeOverrides: readonly [];
         };
         readonly lengthSpec: ReturnType<typeof buildLengthSpec>;
-        readonly language?: "zh" | "en";
+        readonly language?: "ko" | "en";
         readonly externalContext?: string;
       }): string;
     }).buildGovernedUserPrompt({
@@ -165,12 +165,12 @@ describe("WriterAgent", () => {
         overrideEdges: [],
         activeOverrides: [],
       },
-      lengthSpec: buildLengthSpec(1200, "zh"),
-      language: "zh",
+      lengthSpec: buildLengthSpec(1200, "ko"),
+      language: "ko",
       externalContext: "本章标题：雨夜账本\n必须围绕账本失窃后的当面对质展开。",
     });
 
-    expect(prompt).toContain("本章用户指令");
+    expect(prompt).toContain("Per-chapter user instruction");
     expect(prompt).toContain("本章标题：雨夜账本");
     expect(prompt).toContain("当面对质");
   });
@@ -361,16 +361,16 @@ describe("WriterAgent", () => {
           overrideEdges: [],
           activeOverrides: [],
         },
-        lengthSpec: buildLengthSpec(220, "zh"),
+        lengthSpec: buildLengthSpec(220, "ko"),
       });
 
       const settlePrompt = (chatSpy.mock.calls[2]?.[0] as ReadonlyArray<{ content: string }> | undefined)?.[1]?.content ?? "";
-      expect(settlePrompt).toContain("## 本章控制输入");
+      expect(settlePrompt).toContain("## Chapter Control Inputs");
       expect(settlePrompt).toContain("story/chapter_summaries.md#99");
       expect(settlePrompt).toContain("| 99 | Locked Gate |");
       expect(settlePrompt).toContain("## Hook Debt Briefs");
       expect(settlePrompt).toContain("mentor-oath | cadence: slow-burn");
-      expect(settlePrompt).toContain("| stale-ledger | 14 | mystery | open | 70 | 120 | 中程 | 无 |  | 否 |  |  | Old ledger debt is dormant but unresolved |");
+      expect(settlePrompt).toContain("| stale-ledger | 14 | mystery | open | 70 | 120 | 중반 | none |  | 否 |  |  | Old ledger debt is dormant but unresolved |");
       expect(settlePrompt).not.toContain("| 1 | Guild Trail |");
       expect(settlePrompt).not.toContain("old-seal");
       expect(settlePrompt).not.toContain("Guildmaster Ren");
@@ -1015,14 +1015,14 @@ describe("WriterAgent", () => {
           status: "active",
           targetChapters: 120,
           chapterWordCount: 2200,
-          language: "zh",
+          language: "ko",
           createdAt: "2026-03-23T00:00:00.000Z",
           updatedAt: "2026-03-23T00:00:00.000Z",
         },
         bookDir,
         chapterNumber: 1,
         ...createGovernedWriterInput(1),
-        lengthSpec: buildLengthSpec(220, "zh"),
+        lengthSpec: buildLengthSpec(220, "ko"),
       });
 
       expect(infos).toEqual(expect.arrayContaining([

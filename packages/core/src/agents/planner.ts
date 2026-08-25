@@ -133,7 +133,7 @@ export class PlannerAgent extends BaseAgent {
     const isGoldenOpening = this.isGoldenOpeningChapter(input.book.language, input.chapterNumber);
     const lengthSpec = buildLengthSpec(
       input.book.chapterWordCount,
-      input.book.language ?? "zh",
+      input.book.language ?? "ko",
     );
     const memo = await this.planChapterMemo({
       storyDir,
@@ -150,7 +150,7 @@ export class PlannerAgent extends BaseAgent {
       // Phase hotfix 4: thread book language through so the planner uses
       // English prompts (system + user template + golden opening guidance)
       // for English books instead of always-Chinese.
-      language: input.book.language ?? "zh",
+      language: input.book.language ?? "ko",
       lengthSpec,
     });
 
@@ -163,9 +163,9 @@ export class PlannerAgent extends BaseAgent {
     const intentMarkdown = this.renderIntentMarkdown(
       intent,
       memo,
-      input.book.language ?? "zh",
-      renderHookSnapshot(memorySelection.hooks, input.book.language ?? "zh"),
-      renderSummarySnapshot(memorySelection.summaries, input.book.language ?? "zh"),
+      input.book.language ?? "ko",
+      renderHookSnapshot(memorySelection.hooks, input.book.language ?? "ko"),
+      renderSummarySnapshot(memorySelection.summaries, input.book.language ?? "ko"),
       activeHookCount,
     );
     await writeFile(runtimePath, intentMarkdown, "utf-8");
@@ -196,7 +196,7 @@ export class PlannerAgent extends BaseAgent {
     readonly chapterContext?: string;
     readonly relevantHooks?: ReadonlyArray<StoredHook>;
     readonly recyclableHooks?: ReadonlyArray<StoredHook>;
-    readonly language?: "zh" | "en";
+    readonly language?: "ko" | "en";
     readonly lengthSpec: LengthSpec;
   }): Promise<ChapterMemo> {
     const [characterMatrix, subplotBoard, emotionalArcs, bookRulesRaw] = await Promise.all([
@@ -206,19 +206,11 @@ export class PlannerAgent extends BaseAgent {
       readBookRules(input.storyDir),
     ]);
 
-    const language = input.language ?? "zh";
-    const noPriorChapter = language === "en"
-      ? "(this is the opening chapter — no prior chapter)"
-      : "（本章为起始章，无前章）";
-    const noBookRules = language === "en"
-      ? "(no book_rules entries)"
-      : "（暂无 book_rules 条目）";
-    const retryFeedbackHeader = language === "en"
-      ? "## Error from previous output"
-      : "## 上次输出的错误";
-    const retryFeedbackTrailer = language === "en"
-      ? "Fix and re-emit."
-      : "请修正后重新输出。";
+    const language = input.language ?? "ko";
+    const noPriorChapter = "(this is the opening chapter — no prior chapter)";
+    const noBookRules = "(no book_rules entries)";
+    const retryFeedbackHeader = "## Error from previous output";
+    const retryFeedbackTrailer = "Fix and re-emit.";
 
     const userMessage = buildPlannerUserMessage({
       chapterNumber: input.chapterNumber,
@@ -298,11 +290,10 @@ export class PlannerAgent extends BaseAgent {
     readonly isGoldenOpening: boolean;
     readonly fallbackGoal: string;
     readonly errorMessage: string;
-    readonly language: "zh" | "en";
+    readonly language: "ko" | "en";
     readonly lengthSpec: LengthSpec;
   }): string {
-    if (input.language === "en") {
-      return [
+    return [
         `# Chapter ${input.chapterNumber} memo`,
         "",
         "## Chapter goal",
@@ -341,51 +332,10 @@ export class PlannerAgent extends BaseAgent {
         "## Planner warning",
         `The model failed to produce a valid chapter memo after ${MEMO_RETRY_LIMIT} attempts. Last parser error: ${input.errorMessage}`,
       ].join("\n");
-    }
-
-    return [
-      `# 第 ${input.chapterNumber} 章 memo`,
-      "",
-      "## 本章目标",
-      input.fallbackGoal || `按当前大纲继续推进第 ${input.chapterNumber} 章`,
-      "",
-      "## 关联线索",
-      "无",
-      "",
-      "## 场景与篇幅预算",
-      `规划 2-5 个有明确行动与后果的真实场景，总篇幅控制在 ${input.lengthSpec.hardMin}-${input.lengthSpec.hardMax} 字，目标约 ${input.lengthSpec.target} 字；为每个场景分配动态字数预算，不靠总结和重复内心戏凑字数。`,
-      "",
-      "## 当前任务",
-      `沿用当前章节目标和权威设定推进第 ${input.chapterNumber} 章，不临时改方向，也不把章节写成泛泛过渡。`,
-      "",
-      "## 读者此刻在等什么",
-      "延续大纲和上一章形成的读者期待，优先回应当前已经建立的压力、证据、关系或目标变化。",
-      "",
-      "## 该兑现的 / 暂不掀的",
-      "只兑现已有上下文支撑的近端承诺；更大的秘密、身份、幕后主使或终局信息，除非大纲明确要求，否则继续压住。",
-      "",
-      "## 日常/过渡承担什么任务",
-      "如果需要日常或过渡，它必须承担压力、证据、人物关系、目标变化或下一步行动铺垫，不能只是闲聊和气氛。",
-      "",
-      "## 关键抉择过三连问",
-      "主角本章的关键选择必须有原因、符合当前利益，并且不背离已经建立的人设和行为逻辑。",
-      "",
-      "## 章尾必须发生的改变",
-      "章尾至少要在信息、压力、关系、目标或风险上发生一个明确变化，避免只有剧情摘要没有推进。",
-      "",
-      "## 本章 hook 账",
-      "advance: 推进当前活跃承诺；resolve: 只结清已有证据支撑的线索；defer: 大线继续保留到更合适的位置。",
-      "",
-      "## 不要做",
-      "不要违背既成事实，不要无视用户当前指令，不要把 fallback memo 当成新大纲重写整本书。",
-      "",
-      "## Planner warning",
-      `模型连续 ${MEMO_RETRY_LIMIT} 次没有产出合格章节 memo。最后一次解析错误：${input.errorMessage}`,
-    ].join("\n");
   }
 
   private isGoldenOpeningChapter(language: string | undefined, chapterNumber: number): boolean {
-    const isZh = (language ?? "zh").toLowerCase().startsWith("zh");
+    const isZh = (language ?? "ko").toLowerCase().startsWith("ko");
     return isZh ? chapterNumber <= 3 : chapterNumber <= 5;
   }
 
@@ -530,17 +480,13 @@ export class PlannerAgent extends BaseAgent {
     return this.extractListItems(focusSection, limit);
   }
 
-  private renderHookBudget(activeCount: number, language: "zh" | "en"): string {
+  private renderHookBudget(activeCount: number, language: "ko" | "en"): string {
     const cap = 12;
     if (activeCount < 10) {
-      return language === "en"
-        ? `### Hook Budget\n- ${activeCount} active hooks (capacity: ${cap})`
-        : `### 伏笔预算\n- 当前 ${activeCount} 条活跃伏笔（容量：${cap}）`;
+      return `### Hook Budget\n- ${activeCount} active hooks (capacity: ${cap})`;
     }
     const remaining = Math.max(0, cap - activeCount);
-    return language === "en"
-      ? `### Hook Budget\n- ${activeCount} active hooks — approaching capacity (${cap}). Only ${remaining} new hook(s) allowed. Prioritize resolving existing debt over opening new threads.`
-      : `### 伏笔预算\n- 当前 ${activeCount} 条活跃伏笔——接近容量上限（${cap}）。仅剩 ${remaining} 个新坑位。优先回收旧债，不要轻易开新线。`;
+    return `### Hook Budget\n- ${activeCount} active hooks — approaching capacity (${cap}). Only ${remaining} new hook(s) allowed. Prioritize resolving existing debt over opening new threads.`;
   }
 
   private extractSection(content: string, headings: ReadonlyArray<string>): string | undefined {
@@ -821,7 +767,7 @@ export class PlannerAgent extends BaseAgent {
   private renderIntentMarkdown(
     intent: ChapterIntent,
     memo: ChapterMemo,
-    language: "zh" | "en",
+    language: "ko" | "en",
     pendingHooks: string,
     chapterSummaries: string,
     activeHookCount: number,
@@ -889,7 +835,7 @@ export class PlannerAgent extends BaseAgent {
   }
 
   private isChineseLanguage(language: string | undefined): boolean {
-    return (language ?? "zh").toLowerCase().startsWith("zh");
+    return (language ?? "ko").toLowerCase().startsWith("ko");
   }
 
   // Kept for potential subclasses reading seed files directly.

@@ -32,14 +32,14 @@ describe("ContinuityAuditor", () => {
       projectRoot: "/tmp/inkos-auditor-bad-json-test",
     });
 
-    const result = (auditor as any).parseAuditResult("模型只返回了一段散文，没有 JSON。", "zh");
+    const result = (auditor as any).parseAuditResult("模型只返回了一段散文，没有 JSON。", "ko");
 
     expect(result.passed).toBe(false);
-    expect(result.summary).toContain("审稿输出解析失败");
+    expect(result.summary).toContain("Audit output parsing failed");
     expect(result.issues).toEqual([
       expect.objectContaining({
         severity: "critical",
-        category: "系统错误",
+        category: "System Error",
       }),
     ]);
   });
@@ -71,7 +71,7 @@ describe("ContinuityAuditor", () => {
         suggestion: "重写场面",
       }],
       summary: "needs rewrite",
-    }), "zh");
+    }), "ko");
 
     expect(result.issues[0]).toMatchObject({
       repairScope: "structural",
@@ -147,7 +147,7 @@ describe("ContinuityAuditor", () => {
         | undefined;
       const systemPrompt = messages?.[0]?.content ?? "";
 
-      expect(systemPrompt).toContain("ALL OUTPUT MUST BE IN ENGLISH");
+      expect(systemPrompt).toContain("web-fiction structural editor");
       expect(systemPrompt).toContain("PROJECT AUDITOR OVERRIDE");
     } finally {
       await rm(root, { recursive: true, force: true });
@@ -439,15 +439,15 @@ describe("ContinuityAuditor", () => {
       const userPrompt = messages?.[1]?.content ?? "";
 
       // Prompt declares structure-only scope and sparse-memo legality.
-      expect(systemPrompt).toContain("审稿边界");
-      expect(systemPrompt).toContain("你不审文笔");
-      expect(systemPrompt).toContain("稀疏 memo 是合法状态");
-      expect(systemPrompt).toContain("章节备忘偏离");
+      expect(systemPrompt).toContain("Reviewer Scope");
+      expect(systemPrompt).toContain("You audit completion and structure only.");
+      expect(systemPrompt).toContain("a sparse memo (breather chapter, goal + skeleton body only) is legitimate");
+      expect(userPrompt ?? systemPrompt).toContain("Chapter Memo (for memo drift checks)");
       expect(systemPrompt).not.toContain("大纲偏离检测");
 
       // User prompt injects the memo for drift-checking.
-      expect(userPrompt).toContain("## 章节备忘（用于 memo 偏离检测）");
-      expect(userPrompt).toContain("goal：陆焚抢回残刃并离开");
+      expect(userPrompt).toContain("Chapter Memo");
+      expect(userPrompt).toContain("陆焚抢回残刃并离开");
       expect(userPrompt).toContain("## 章尾必须发生的改变");
       // Legacy volume-outline block is gone.
       expect(userPrompt).not.toContain("## 卷纲");

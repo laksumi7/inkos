@@ -39,7 +39,7 @@ function baseBook(): BookConfig {
     status: "active",
     targetChapters: 60,
     chapterWordCount: 2200,
-    language: "zh",
+    language: "ko",
     createdAt: "2026-04-15T00:00:00.000Z",
     updatedAt: "2026-04-15T00:00:00.000Z",
   };
@@ -214,7 +214,7 @@ describe("ArchitectAgent — Phase 5 prose output", () => {
       .mockResolvedValue({ content: SAMPLE_RESPONSE, usage: ZERO_USAGE });
 
     const result = await agent.generateFoundation(baseBook());
-    await agent.writeFoundationFiles(bookDir, result, false, "zh");
+    await agent.writeFoundationFiles(bookDir, result, false, "ko");
 
     const storyDir = join(bookDir, "story");
     const storyFrame = await readFile(join(storyDir, "outline/story_frame.md"), "utf-8");
@@ -223,7 +223,7 @@ describe("ArchitectAgent — Phase 5 prose output", () => {
     const volumeMap = await readFile(join(storyDir, "outline/volume_map.md"), "utf-8");
     expect(volumeMap).toContain("第 17 章让他回家");
 
-    const rhythm = await readFile(join(storyDir, "outline/节奏原则.md"), "utf-8");
+    const rhythm = await readFile(join(storyDir, "outline/rhythm_principles.md"), "utf-8");
     expect(rhythm).toContain("高潮间距");
 
     // Role files — one per character, grouped by tier
@@ -234,12 +234,12 @@ describe("ArchitectAgent — Phase 5 prose output", () => {
 
     // Compat shim: story_bible.md must exist and point at outline/story_frame.md
     const storyBibleShim = await readFile(join(storyDir, "story_bible.md"), "utf-8");
-    expect(storyBibleShim).toContain("兼容指针");
+    expect(storyBibleShim).toContain("compat pointer");
     expect(storyBibleShim).toContain("outline/story_frame.md");
 
     // Compat shim: character_matrix.md points at roles/ directory
     const matrixShim = await readFile(join(storyDir, "character_matrix.md"), "utf-8");
-    expect(matrixShim).toContain("兼容指针");
+    expect(matrixShim).toContain("compat pointer");
     expect(matrixShim).toContain("roles/主要角色/林辞.md");
     expect(matrixShim).toContain("roles/次要角色/老张.md");
 
@@ -303,8 +303,8 @@ describe("ArchitectAgent — Phase 5 prose output", () => {
 
     expect(chat).toHaveBeenCalledTimes(2);
     const repairMessages = chat.mock.calls[1]?.[0] as Array<{ role: string; content: string }>;
-    expect(repairMessages[0]?.content).toContain("修复 InkOS architect");
-    expect(repairMessages[1]?.content).toContain("缺失 section");
+    expect(repairMessages[0]?.content).toContain("You repair InkOS architect output formatting");
+    expect(repairMessages[1]?.content).toContain("Missing sections:");
     expect(out.storyFrame).toContain("这本书讲的是");
     expect(out.bookRules).toContain("version");
     expect(out.roles?.length).toBeGreaterThan(0);
@@ -344,11 +344,11 @@ describe("ArchitectAgent — Phase 5 prose output", () => {
 
     const messages = chat.mock.calls[0]?.[0] as Array<{ role: string; content: string }>;
     const system = messages[0]?.content ?? "";
-    expect(system).toContain("散文密度");
+    expect(system).toContain("prose-density");
     // Post-refactor: architect stays at volume level; chapter-level planning is planner's job.
-    expect(system).toContain("只写到卷级 prose");
-    expect(system).toContain("反差细节");
-    expect(system).toContain("节奏原则");
+    expect(system).toContain("stay at volume-level prose only");
+    expect(system).toContain("Contrast_Detail");
+    expect(system).toContain("Rhythm_Principles");
     expect(system).toContain("=== SECTION: story_frame ===");
     expect(system).toContain("=== SECTION: volume_map ===");
     // Phase 5 consolidation: rhythm_principles is merged into volume_map's
@@ -376,7 +376,7 @@ describe("writeFoundationFiles — rhythm file is skipped when rhythmPrinciples 
     vi.restoreAllMocks();
   });
 
-  it("does not write outline/节奏原则.md when the architect output carries no rhythm block", async () => {
+  it("does not write outline/rhythm_principles.md when the architect output carries no rhythm block", async () => {
     // CONSOLIDATED_RESPONSE (trimmed) has rhythm merged into volume_map tail
     // and no standalone rhythm_principles section — rhythmPrinciples ends up
     // an empty string.
@@ -443,12 +443,12 @@ describe("writeFoundationFiles — rhythm file is skipped when rhythmPrinciples 
     const out = await agent.generateFoundation(baseBook());
     expect((out.rhythmPrinciples ?? "").trim()).toBe("");
 
-    await agent.writeFoundationFiles(bookDir, out, false, "zh");
+    await agent.writeFoundationFiles(bookDir, out, false, "ko");
 
     // No standalone rhythm file on disk — rhythm content lives in
     // volume_map's closing paragraph.
     await expect(
-      readFile(join(bookDir, "story/outline/节奏原则.md"), "utf-8"),
+      readFile(join(bookDir, "story/outline/rhythm_principles.md"), "utf-8"),
     ).rejects.toThrow();
 
     // But volume_map still exists and carries the rhythm tail.
@@ -471,10 +471,10 @@ describe("writeFoundationFiles — rhythm file is skipped when rhythmPrinciples 
     const out = await agent.generateFoundation(baseBook());
     expect((out.rhythmPrinciples ?? "").trim().length).toBeGreaterThan(0);
 
-    await agent.writeFoundationFiles(bookDir, out, false, "zh");
+    await agent.writeFoundationFiles(bookDir, out, false, "ko");
 
     const rhythm = await readFile(
-      join(bookDir, "story/outline/节奏原则.md"),
+      join(bookDir, "story/outline/rhythm_principles.md"),
       "utf-8",
     );
     expect(rhythm).toContain("高潮间距");

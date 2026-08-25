@@ -50,7 +50,7 @@ describe("inkos revise revision gate", () => {
 
   it("passes the book-level revisionGate into the pipeline config", async () => {
     loadBookConfigMock.mockResolvedValue({
-      language: "zh",
+      language: "ko",
       writing: { revisionGate: "always" },
     });
     loadConfigMock.mockResolvedValue({
@@ -70,7 +70,7 @@ describe("inkos revise revision gate", () => {
   });
 
   it("falls back to the project-level revisionGate when the book does not set one", async () => {
-    loadBookConfigMock.mockResolvedValue({ language: "zh" });
+    loadBookConfigMock.mockResolvedValue({ language: "ko" });
     loadConfigMock.mockResolvedValue({
       llm: {},
       writing: { reviewRetries: 1, revisionGate: "lenient" },
@@ -87,7 +87,7 @@ describe("inkos revise revision gate", () => {
   });
 
   it("defaults to strict when neither book nor project sets a revisionGate", async () => {
-    loadBookConfigMock.mockResolvedValue({ language: "zh" });
+    loadBookConfigMock.mockResolvedValue({ language: "ko" });
     loadConfigMock.mockResolvedValue({ llm: {}, writing: { reviewRetries: 1 } });
 
     const { reviseCommand } = await import("../commands/revise.js");

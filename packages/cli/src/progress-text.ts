@@ -67,19 +67,11 @@ export function formatImportCompletionLines(
   },
 ): string[] {
   return [
-    language === "en" ? "Import complete:" : "导入完成：",
-    language === "en"
-      ? `  Chapters imported: ${result.importedCount}`
-      : `  已导入章节：${result.importedCount}`,
-    language === "en"
-      ? `  Total length: ${result.totalCountLabel}`
-      : `  总长度：${result.totalCountLabel}`,
-    language === "en"
-      ? `  Next chapter number: ${result.nextChapter}`
-      : `  下一章编号：${result.nextChapter}`,
+    "Import complete:",
+    `  Chapters imported: ${result.importedCount}`,
+    `  Total length: ${result.totalCountLabel}`,
+    `  Next chapter number: ${result.nextChapter}`,
     "",
-    language === "en"
-      ? `Run "inkos write next ${result.bookId}" to continue writing.`
-      : `运行 "inkos write next ${result.bookId}" 继续写作。`,
+    `Run "inkos write next ${result.bookId}" to continue writing.`,
   ];
 }

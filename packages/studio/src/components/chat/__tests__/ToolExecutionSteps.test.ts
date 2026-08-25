@@ -620,7 +620,7 @@ describe("English app language", () => {
   });
 
   afterEach(() => {
-    setAppLanguage("zh");
+    setAppLanguage("ko");
   });
 
   it("renders pipeline status, result summary, and file-operation group in English", () => {

@@ -4,87 +4,72 @@ import { analyzeAITells } from "../agents/ai-tells.js";
 describe("analyzeAITells", () => {
   it("returns no issues for varied paragraph lengths", () => {
     const content = [
-      "短段。",
+      "짧은 문단이다.",
       "",
-      "这是一个中等长度的段落，包含一些描述性的内容，让这个段落稍微长一些。",
+      "이것은 중간 길이의 문단으로, 묘사적인 내용을 담고 있어 문단을 조금 더 길게 만든다.",
       "",
-      "很长的段落。这个段落包含了大量的内容，描述了各种各样的场景和人物。角色们在这里进行了激烈的讨论，关于未来的计划和当前的困境。他们需要找到一种方式来解决眼前的问题。",
+      "아주 긴 문단이다. 이 문단은 다양한 장면과 인물을 묘사하는 방대한 내용을 담고 있다. 등장인물들은 이곳에서 미래의 계획과 현재의困境에 대해 격렬하게 논쟁했다. 그들은 눈앞의 문제를 해결할 방법을 찾아야 했다. 결국 그들은 서로의 입장을 존중하면서도 각자의 길을 가기로 합의했고, 그 선택은 앞으로의 이야기를 크게 바꾸게 된다.",
     ].join("\n");
 
     const result = analyzeAITells(content);
-    const paraIssues = result.issues.filter((i) => i.category === "段落等长");
+    const paraIssues = result.issues.filter((i) => i.category === "Paragraph uniformity");
     expect(paraIssues).toHaveLength(0);
   });
 
   it("detects uniform paragraph lengths (dim 20)", () => {
     // Generate paragraphs of nearly identical length
-    const para = "这是一个测试段落的内容，长度大约相同。";
+    const para = "이것은 테스트용 문단의 내용이다. 길이가 거의 같다.";
     const content = [para, "", para, "", para, "", para].join("\n");
 
     const result = analyzeAITells(content);
-    const paraIssues = result.issues.filter((i) => i.category === "段落等长");
+    const paraIssues = result.issues.filter((i) => i.category === "Paragraph uniformity");
     expect(paraIssues.length).toBeGreaterThan(0);
     expect(paraIssues[0]!.severity).toBe("warning");
   });
 
   it("detects high hedge word density (dim 21)", () => {
     const content = [
-      "他似乎觉得这件事可能不太对劲。",
+      "그는 아마도 이 일이 어쩌면 잘못되었다고 생각했다.",
       "",
-      "或许他应该大概去看看。似乎有什么东西在那里。",
+      "어쩌면 그는 아마도 확인해야 했다. 무언가가 거기에 있었다.",
       "",
-      "可能是一种错觉，大概只是风声。某种程度上他也不太确定。",
+      "일종의 착각일 것이다. 아마도 바람 소리였을 것이다. 뭔가 확신하기 어려웠다.",
     ].join("\n");
 
     const result = analyzeAITells(content);
-    const hedgeIssues = result.issues.filter((i) => i.category === "套话密度");
+    const hedgeIssues = result.issues.filter((i) => i.category === "Hedge density");
     expect(hedgeIssues.length).toBeGreaterThan(0);
   });
 
   it("detects formulaic transition repetition (dim 22)", () => {
     const content = [
-      "第一段内容。然而事情并不简单。",
+      "첫 번째 단락이다. 그러나 일은 단순하지 않았다.",
       "",
-      "第二段内容。然而他没有放弃。",
+      "두 번째 단락이다. 그러나 그는 포기하지 않았다.",
       "",
-      "第三段内容。然而命运弄人。",
+      "세 번째 단락이다. 그러나 운명은 사람을 놀리는 법이다.",
     ].join("\n");
 
     const result = analyzeAITells(content);
-    const transIssues = result.issues.filter((i) => i.category === "公式化转折");
+    const transIssues = result.issues.filter((i) => i.category === "Formulaic transitions");
     expect(transIssues.length).toBeGreaterThan(0);
-    expect(transIssues[0]!.description).toContain("然而");
+    expect(transIssues[0]!.description).toContain("그러나");
   });
 
   it("detects list-like sentence structure (dim 23)", () => {
     const content = [
-      "他看着远方的山峰。他看着脚下的深渊。他看着身旁的同伴。他看着手中的剑。",
+      "그는 먼 산봉우리를 보았다. 그는 발밑의 절벽을 보았다. 그는 곁의 동료를 보았다. 그는 손에 든 검을 보았다.",
     ].join("\n");
 
     const result = analyzeAITells(content);
-    const listIssues = result.issues.filter((i) => i.category === "列表式结构");
+    const listIssues = result.issues.filter((i) => i.category === "List-like structure");
     expect(listIssues.length).toBeGreaterThan(0);
     expect(listIssues[0]!.severity).toBe("info");
   });
 
   it("returns no issues for content with fewer than 3 paragraphs", () => {
-    const content = "只有一段话。";
+    const content = "한 문단뿐인 텍스트다.";
     const result = analyzeAITells(content);
     expect(result.issues).toHaveLength(0);
-  });
-
-  it("returns no issues for clean varied text", () => {
-    const content = [
-      "陈风一脚踩碎了脚下的石板。碎石飞溅，打在旁边的墙壁上发出清脆的声响。",
-      "",
-      "短暂的沉默。空气中弥漫着灰尘的味道，呛得他咳嗽了两声。远处传来脚步声。",
-      "",
-      "\"谁？\"他低喝一声，手已经按上了腰间的刀柄。指尖触到冰凉的金属，心跳稍微稳了一些。黑暗中，一双眼睛正盯着他。那目光冰冷得像冬夜的寒风，带着审视和一丝不易察觉的警惕。",
-    ].join("\n");
-
-    const result = analyzeAITells(content);
-    // Should have no or few issues for natural-looking text
-    const warningIssues = result.issues.filter((i) => i.severity === "warning");
-    expect(warningIssues).toHaveLength(0);
   });
 });

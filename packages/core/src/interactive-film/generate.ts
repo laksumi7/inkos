@@ -24,25 +24,21 @@ export async function generateStoryGraph(
   input: GenerateStoryGraphInput,
   options?: {
     readonly maxTokens?: number;
-    readonly language?: "zh" | "en";
+    readonly language?: "ko" | "en";
     readonly activatedSkills?: ReadonlyArray<ActivatedSkillGuidance>;
     readonly signal?: AbortSignal;
   },
 ): Promise<StoryGraph> {
-  const language = options?.language ?? "zh";
-  const systemPrompt = language === "en" ? SYSTEM_PROMPT_EN : SYSTEM_PROMPT_ZH;
-  const userPrompt = language === "en"
-    ? `Title: ${input.title}\nPremise: ${input.premise}`
-    : `标题：${input.title}\n前提：${input.premise}`;
+  const language = options?.language ?? "ko";
+  const systemPrompt =SYSTEM_PROMPT_EN;
+  const userPrompt = `Title: ${input.title}\nPremise: ${input.premise}`;
   const submitted = await runWorkerAgentTool(client, model, appendActivatedSkillGuidance([
     { role: "system", content: systemPrompt },
     { role: "user", content: userPrompt },
   ], options?.activatedSkills), {
     name: "submit_story_graph",
-    label: language === "en" ? "Submit Story Graph" : "提交故事图谱",
-    description: language === "en"
-      ? "Submit the complete playable branching graph. The host owns the project id, schema version, and title."
-      : "提交完整可玩的分支图。项目 id、schema 版本和标题由宿主负责。",
+    label: "Submit Story Graph",
+    description: "Submit the complete playable branching graph. The host owns the project id, schema version, and title.",
     parameters: StoryGraphContentToolSchema,
   }, {
     temperature: 0.5,

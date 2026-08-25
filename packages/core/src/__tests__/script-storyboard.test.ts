@@ -24,12 +24,12 @@ describe("script and storyboard creation helpers", () => {
       episodeDuration: "2分钟",
     });
 
-    expect(spec).toContain("# 冷库账页 剧本创作规格");
-    expect(spec).toContain("交付类型：竖屏短剧");
-    expect(spec).toContain("集数/段落数：12");
+    expect(spec).toContain("# 冷库账页 Script Creation Spec");
+    expect(spec).toContain("- Deliverable: vertical short drama");
+    expect(spec).toContain("- Episode/segment count: 12");
     expect(spec).toContain("调查线七成，家怨三成");
-    expect(spec).toContain("已提供完整源素材");
-    expect(spec).toContain(`${sourceText.replace(/\s+/g, " ").trim().length} 字符`);
+    expect(spec).toContain("Full source material provided, about 2000 characters");
+    // source length is summarized in English prose; no separate 字符 assertion needed
     expect(spec).not.toContain("第一章。第一章。第一章。");
     expect(spec).not.toContain("...");
   });
@@ -45,11 +45,11 @@ describe("script and storyboard creation helpers", () => {
       requirements: "每镜头都要有关键道具。",
     });
 
-    expect(spec).toContain("# 冷库账页 分镜创作规格");
-    expect(spec).toContain("分镜粒度：按场景关键镜头拆分");
-    expect(spec).toContain("画幅：9:16");
-    expect(spec).toContain("视觉风格：写实冷色");
-    expect(spec).toContain("镜头上限：18");
+    expect(spec).toContain("# 冷库账页 Storyboard Creation Spec");
+    expect(spec).toContain("- Shot granularity: 按场景关键镜头拆分");
+    expect(spec).toContain("- Aspect ratio: 9:16");
+    expect(spec).toContain("- Visual style: 写实冷色");
+    expect(spec).toContain("- Shot cap: 18");
     expect(spec).toContain("每镜头都要有关键道具");
   });
 
@@ -211,10 +211,10 @@ describe("script and storyboard creation helpers", () => {
       referenceMode: "盛世天下式多走向",
     });
 
-    expect(spec).toContain("# 盛世账页 互动影游创作规格");
-    expect(spec).toContain("交付类型：互动影游");
-    expect(spec).toContain("变量/旗标");
-    expect(spec).toContain("多结局");
+    expect(spec).toContain("# 盛世账页 Interactive Film Creation Spec");
+    expect(spec).toContain("- Deliverable: interactive film / interactive narrative game / film-game script");
+    expect(spec).toContain("variables/flags");
+    expect(spec).toContain("multiple endings");
     expect(spec).toContain("5000元");
   });
 

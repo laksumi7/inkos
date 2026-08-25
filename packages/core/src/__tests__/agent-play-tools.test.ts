@@ -303,7 +303,7 @@ describe("agent play tools", () => {
       title: "空图谱世界",
       premise: "播种失败不能广播成功。",
       initialScene: "门外有人敲了三下。",
-    })).rejects.toThrow("没有生成可用的玩家与世界图谱");
+    })).rejects.toThrow("Play opening state is incomplete");
     await expect(new PlayStore(root).loadWorld(sessionId)).resolves.toBeNull();
   });
 

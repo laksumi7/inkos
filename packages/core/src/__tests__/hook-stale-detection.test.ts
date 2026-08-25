@@ -113,8 +113,8 @@ describe("computeHookDiagnostics — Phase 7 stale / blocked detection", () => {
       halfLife: 10,
       blockedDistance: 7,
     } as const;
-    expect(renderHookDiagnosticMarker(diag, "zh")).toBe(
-      "过期 (距=20/半衰=10); 受阻于 H-up (已阻 7 章)",
+    expect(renderHookDiagnosticMarker(diag, "ko")).toBe(
+      "stale (d=20/half=10); blocked on H-up (blocked 7 chapters)",
     );
     expect(renderHookDiagnosticMarker(diag, "en")).toBe(
       "stale (d=20/half=10); blocked on H-up (blocked 7 chapters)",
@@ -130,7 +130,7 @@ describe("computeHookDiagnostics — Phase 7 stale / blocked detection", () => {
       halfLife: 10,
       blockedDistance: 0,
     } as const;
-    expect(renderHookDiagnosticMarker(diag, "zh")).toBe("");
+    expect(renderHookDiagnosticMarker(diag, "ko")).toBe("");
     expect(renderHookDiagnosticMarker(diag, "en")).toBe("");
   });
 });

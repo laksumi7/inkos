@@ -1,6 +1,6 @@
 import { formatLengthCount, resolveLengthCountingMode } from "@actalk/inkos-core";
 
-export type CliLanguage = "zh" | "en";
+export type CliLanguage = "ko" | "en";
 
 type WriteIssue = {
   readonly severity: string;
@@ -26,8 +26,8 @@ type ImportResultShape = {
   readonly continueBookId: string;
 };
 
-function localize(language: CliLanguage, messages: { zh: string; en: string }): string {
-  return language === "en" ? messages.en : messages.zh;
+function localize(language: CliLanguage, messages: { ko: string; en: string }): string {
+  return language === "en" ? messages.en : messages.ko;
 }
 
 function normalizeCliLanguageTag(value: string | undefined): CliLanguage | undefined {
@@ -39,8 +39,8 @@ function normalizeCliLanguageTag(value: string | undefined): CliLanguage | undef
   if (normalized.startsWith("en")) {
     return "en";
   }
-  if (normalized.startsWith("zh")) {
-    return "zh";
+  if (normalized.startsWith("ko")) {
+    return "ko";
   }
   return undefined;
 }
@@ -60,7 +60,7 @@ export function resolveCliLanguage(
   }
 
   const detected = normalizeCliLanguageTag(env.LC_ALL ?? env.LC_MESSAGES ?? env.LANG);
-  return detected ?? "zh";
+  return detected ?? "ko";
 }
 
 export function formatBookCreateCreating(
@@ -70,35 +70,35 @@ export function formatBookCreateCreating(
   platform: string,
 ): string {
   return localize(language, {
-    zh: `创建书籍 "${title}"（${genre} / ${platform}）...`,
+    ko: `책 만드는 중: "${title}" (${genre} / ${platform})...`,
     en: `Creating book "${title}" (${genre} / ${platform})...`,
   });
 }
 
 export function formatBookCreateCreated(language: CliLanguage, bookId: string): string {
   return localize(language, {
-    zh: `已创建书籍：${bookId}`,
+    ko: `책 생성 완료: ${bookId}`,
     en: `Book created: ${bookId}`,
   });
 }
 
 export function formatBookCreateLocation(language: CliLanguage, bookId: string): string {
   return localize(language, {
-    zh: `  位置：books/${bookId}/`,
+    ko: `  위치: books/${bookId}/`,
     en: `  Location: books/${bookId}/`,
   });
 }
 
 export function formatBookCreateFoundationReady(language: CliLanguage): string {
   return localize(language, {
-    zh: "  故事圣经、大纲和书籍规则已生成。",
+    ko: "  스토리 바이블, 아웃라인, 책 규칙이 생성되었습니다.",
     en: "  Story bible, outline, book rules generated.",
   });
 }
 
 export function formatBookCreateNextStep(language: CliLanguage, bookId: string): string {
   return localize(language, {
-    zh: `下一步：inkos write next ${bookId}`,
+    ko: `다음 단계: inkos write next ${bookId}`,
     en: `Next: inkos write next ${bookId}`,
   });
 }
@@ -110,7 +110,7 @@ export function formatWriteNextProgress(
   bookId: string,
 ): string {
   return localize(language, {
-    zh: `[${current}/${total}] 为「${bookId}」撰写章节...`,
+    ko: `[${current}/${total}] "${bookId}" 장 집필 중...`,
     en: `[${current}/${total}] Writing chapter for "${bookId}"...`,
   });
 }
@@ -123,34 +123,34 @@ export function formatWriteNextResultLines(
   const lengthLabel = formatLengthCount(result.wordCount, resolveLengthCountingMode(language));
   const lines = [
     localize(language, {
-      zh: `  第${result.chapterNumber}章：${result.title}`,
+      ko: `  ${result.chapterNumber}장: ${result.title}`,
       en: `  Chapter ${result.chapterNumber}: ${result.title}`,
     }),
     localize(language, {
-      zh: `  字数：${lengthLabel}`,
+      ko: `  분량: ${lengthLabel}`,
       en: `  Length: ${lengthLabel}`,
     }),
     localize(language, {
-      zh: `  审计：${auditPassed ? "通过" : "需复核"}`,
+      ko: `  감수: ${auditPassed ? "통과" : "재검토 필요"}`,
       en: `  Audit: ${auditPassed ? "PASSED" : "NEEDS REVIEW"}`,
     }),
   ];
 
   if (result.revised) {
     lines.push(localize(language, {
-      zh: "  自动修正：已执行（已修复关键问题）",
+      ko: "  자동 수정: 실행됨 (치명적 문제 해결됨)",
       en: "  Auto-revised: YES (critical issues were fixed)",
     }));
   }
 
   lines.push(localize(language, {
-    zh: `  状态：${result.status}`,
+    ko: `  상태: ${result.status}`,
     en: `  Status: ${result.status}`,
   }));
 
   if (result.issues.length > 0) {
     lines.push(localize(language, {
-      zh: "  问题：",
+      ko: "  문제:",
       en: "  Issues:",
     }));
     for (const issue of result.issues) {
@@ -163,7 +163,7 @@ export function formatWriteNextResultLines(
 
 export function formatWriteNextComplete(language: CliLanguage): string {
   return localize(language, {
-    zh: "完成。",
+    ko: "완료.",
     en: "Done.",
   });
 }
@@ -175,7 +175,7 @@ export function formatAutoWriteStart(
   targetChapter: number,
 ): string {
   return localize(language, {
-    zh: `自动写作「${bookId}」：从第${startChapter}章连续写到第${targetChapter}章...`,
+    ko: `[${bookId}] 자동 집필: ${startChapter}장부터 ${targetChapter}장까지 연속 작성 중...`,
     en: `Auto-writing "${bookId}": chapter ${startChapter} through chapter ${targetChapter}...`,
   });
 }
@@ -187,19 +187,19 @@ export function formatAutoWriteAlreadyComplete(
   targetChapter: number,
 ): string {
   return localize(language, {
-    zh: `「${bookId}」已写到第${writtenChapters}章（目标第${targetChapter}章），无需继续。`,
+    ko: `[${bookId}] ${writtenChapters}장까지 작성됨 (목표 ${targetChapter}장). 계속할 필요 없습니다.`,
     en: `"${bookId}" already has ${writtenChapters} chapter(s) written (target: chapter ${targetChapter}). Nothing to do.`,
   });
 }
 
 export type NotifyCommandAction = "write-next" | "write-rewrite" | "revise" | "audit" | "auto";
 
-const NOTIFY_ACTION_LABELS: Record<NotifyCommandAction, { zh: string; en: string }> = {
-  "write-next": { zh: "写作", en: "Write" },
-  "write-rewrite": { zh: "重写", en: "Rewrite" },
-  revise: { zh: "修订", en: "Revise" },
-  audit: { zh: "审计", en: "Audit" },
-  auto: { zh: "自动连写", en: "Auto-write" },
+const NOTIFY_ACTION_LABELS: Record<NotifyCommandAction, { ko: string; en: string }> = {
+  "write-next": { ko: "집필", en: "Write" },
+  "write-rewrite": { ko: "재작성", en: "Rewrite" },
+  revise: { ko: "수정", en: "Revise" },
+  audit: { ko: "감수", en: "Audit" },
+  auto: { ko: "자동 연속 집필", en: "Auto-write" },
 };
 
 export function formatNotifyCommandTitle(
@@ -211,10 +211,10 @@ export function formatNotifyCommandTitle(
   const label = localize(language, NOTIFY_ACTION_LABELS[action]);
   const book = bookName === undefined
     ? ""
-    : localize(language, { zh: `《${bookName}》`, en: `: ${bookName}` });
+    : localize(language, { ko: `:${bookName}`, en: `: ${bookName}` });
   return succeeded
-    ? localize(language, { zh: `✅ ${label}完成${book}`, en: `✅ ${label} complete${book}` })
-    : localize(language, { zh: `❌ ${label}失败${book}`, en: `❌ ${label} failed${book}` });
+    ? localize(language, { ko: `✅ ${label} 완료${book}`, en: `✅ ${label} complete${book}` })
+    : localize(language, { ko: `❌ ${label} 실패${book}`, en: `❌ ${label} failed${book}` });
 }
 
 export function formatNotifyBatchWriteBody(
@@ -230,13 +230,13 @@ export function formatNotifyBatchWriteBody(
   const last = chapters[chapters.length - 1]!;
   const lines = [
     localize(language, {
-      zh: `本次完成 ${chapters.length} 章（第${first.chapterNumber}章到第${last.chapterNumber}章）`,
+      ko: `이번에 ${chapters.length}장 완료 (${first.chapterNumber}장 ~ ${last.chapterNumber}장)`,
       en: `${chapters.length} chapter(s) written (chapter ${first.chapterNumber} to ${last.chapterNumber})`,
     }),
     ...chapters.map((ch) => {
       const lengthLabel = formatLengthCount(ch.wordCount, resolveLengthCountingMode(language));
       return localize(language, {
-        zh: `第${ch.chapterNumber}章 ${ch.title} | ${lengthLabel} | ${ch.auditPassed ? "审计通过" : "需复核"}`,
+        ko: `${ch.chapterNumber}장 ${ch.title} | ${lengthLabel} | ${ch.auditPassed ? "감수 통과" : "재검토 필요"}`,
         en: `Chapter ${ch.chapterNumber} ${ch.title} | ${lengthLabel} | ${ch.auditPassed ? "audit passed" : "needs review"}`,
       });
     }),
@@ -254,7 +254,7 @@ export function formatNotifyAuditBody(
   },
 ): string {
   const head = localize(language, {
-    zh: `第${result.chapterNumber}章审计${result.passed ? "通过" : "未通过"}（${result.issueCount} 个问题）`,
+    ko: `${result.chapterNumber}장 감수 ${result.passed ? "통과" : "미통과"} (문제 ${result.issueCount}건)`,
     en: `Chapter ${result.chapterNumber} audit ${result.passed ? "passed" : "failed"} (${result.issueCount} issue(s))`,
   });
   return result.summary ? `${head}\n${result.summary}` : head;
@@ -272,13 +272,13 @@ export function formatNotifyReviseBody(
 ): string {
   if (!result.applied) {
     return localize(language, {
-      zh: `第${result.chapterNumber}章保留原稿${result.skippedReason ? `：${result.skippedReason}` : ""}`,
+      ko: `${result.chapterNumber}장 원고 유지${result.skippedReason ? `: ${result.skippedReason}` : ""}`,
       en: `Chapter ${result.chapterNumber} kept original draft${result.skippedReason ? `: ${result.skippedReason}` : ""}`,
     });
   }
   const lengthLabel = formatLengthCount(result.wordCount, resolveLengthCountingMode(language));
   return localize(language, {
-    zh: `第${result.chapterNumber}章已修订 | ${lengthLabel} | 修复 ${result.fixedCount} 个问题`,
+    ko: `${result.chapterNumber}장 수정 완료 | ${lengthLabel} | 문제 ${result.fixedCount}건 해결`,
     en: `Chapter ${result.chapterNumber} revised | ${lengthLabel} | ${result.fixedCount} issue(s) fixed`,
   });
 }
@@ -286,7 +286,7 @@ export function formatNotifyReviseBody(
 export function formatNotifyFailureBody(language: CliLanguage, error: unknown): string {
   const detail = error instanceof Error ? error.message : String(error);
   return localize(language, {
-    zh: `错误：${detail}`,
+    ko: `오류: ${detail}`,
     en: `Error: ${detail}`,
   });
 }
@@ -297,7 +297,7 @@ export function formatImportChaptersDiscovery(
   bookId: string,
 ): string {
   return localize(language, {
-    zh: `发现 ${chapterCount} 章，准备导入到「${bookId}」。`,
+    ko: `${chapterCount}개의 장을 발견했습니다. "${bookId}"(으)로 가져옵니다.`,
     en: `Found ${chapterCount} chapters to import into "${bookId}".`,
   });
 }
@@ -307,7 +307,7 @@ export function formatImportChaptersResume(
   resumeFrom: number,
 ): string {
   return localize(language, {
-    zh: `从第 ${resumeFrom} 章继续导入。`,
+    ko: `${resumeFrom}장부터 이어서 가져옵니다.`,
     en: `Resuming from chapter ${resumeFrom}.`,
   });
 }
@@ -319,24 +319,24 @@ export function formatImportChaptersComplete(
   const lengthLabel = formatLengthCount(result.totalWords, resolveLengthCountingMode(language));
   return [
     localize(language, {
-      zh: "导入完成：",
+      ko: "가져오기 완료:",
       en: "Import complete:",
     }),
     localize(language, {
-      zh: `  已导入章节：${result.importedCount}`,
+      ko: `  가져온 장: ${result.importedCount}`,
       en: `  Chapters imported: ${result.importedCount}`,
     }),
     localize(language, {
-      zh: `  总长度：${lengthLabel}`,
+      ko: `  총 분량: ${lengthLabel}`,
       en: `  Total length: ${lengthLabel}`,
     }),
     localize(language, {
-      zh: `  下一章编号：${result.nextChapter}`,
+      ko: `  다음 장 번호: ${result.nextChapter}`,
       en: `  Next chapter number: ${result.nextChapter}`,
     }),
     "",
     localize(language, {
-      zh: `运行 "inkos write next ${result.continueBookId}" 继续写作。`,
+      ko: `"inkos write next ${result.continueBookId}"으로 계속 집필하세요.`,
       en: `Run "inkos write next ${result.continueBookId}" to continue writing.`,
     }),
   ];
@@ -348,7 +348,7 @@ export function formatImportCanonStart(
   targetBookId: string,
 ): string {
   return localize(language, {
-    zh: `把 "${parentBookId}" 的正典导入到 "${targetBookId}"...`,
+    ko: `"${parentBookId}"의 정전(캐논)을 "${targetBookId}"로 가져오는 중...`,
     en: `Importing canon from "${parentBookId}" into "${targetBookId}"...`,
   });
 }
@@ -356,11 +356,11 @@ export function formatImportCanonStart(
 export function formatImportCanonComplete(language: CliLanguage): string[] {
   return [
     localize(language, {
-      zh: "正典已导入：story/parent_canon.md",
+      ko: "정전 가져오기 완료: story/parent_canon.md",
       en: "Canon imported: story/parent_canon.md",
     }),
     localize(language, {
-      zh: "Writer 和 auditor 会在番外模式下自动识别这个文件。",
+      ko: "writer와 auditor가 외전 모드에서 이 파일을 자동 인식합니다.",
       en: "Writer and auditor will auto-detect this file for spinoff mode.",
     }),
   ];
@@ -368,7 +368,7 @@ export function formatImportCanonComplete(language: CliLanguage): string[] {
 
 export function formatListModelsEmpty(language: CliLanguage, service: string): string {
   return localize(language, {
-    zh: `${service} 没有可用模型（可能需要 --api-key 和 --base-url）`,
+    ko: `${service}: 사용 가능한 모델이 없습니다 (--api-key, --base-url 필요할 수 있음)`,
     en: `No models available for ${service} (you may need --api-key and --base-url)`,
   });
 }
@@ -379,49 +379,49 @@ export function formatListModelsHeader(
   count: number,
 ): string {
   return localize(language, {
-    zh: `${service}：${count} 个模型`,
+    ko: `${service}: 모델 ${count}개`,
     en: `${service}: ${count} model(s)`,
   });
 }
 
 export function formatDoctorHintQuota(language: CliLanguage): string {
   return localize(language, {
-    zh: "检查 API Key 是否正确、模型是否可用，以及账号余额或配额是否足够。",
+    ko: "API Key가 올바른지, 모델을 사용할 수 있는지, 계정 잔액/쿼터가 충분한지 확인하세요.",
     en: "Check that the API key is valid, the model is available, and the account has enough balance or quota.",
   });
 }
 
 export function formatDoctorHintOpenAiProbeExhausted(language: CliLanguage): string {
   return localize(language, {
-    zh: "当前已自动尝试 chat/responses 与流式开关组合；如果仍失败，问题更可能在模型名、baseUrl 路径或服务商兼容性本身。",
+    ko: "chat/responses 및 스트리밍 조합을 자동으로 시도했습니다. 그래도 실패하면 모델명, baseUrl 경로, 또는 공급자 호환성 문제일 가능성이 높습니다.",
     en: "All chat/responses and stream on/off combinations were already probed; if it still fails, the problem is more likely the model name, the baseUrl path, or provider compatibility itself.",
   });
 }
 
 export function formatDoctorHintBaseUrl(language: CliLanguage): string {
   return localize(language, {
-    zh: "baseUrl 可能不正确，检查 INKOS_LLM_BASE_URL 是否包含完整路径（如 /v1）",
+    ko: "baseUrl이 잘못되었을 수 있습니다. INKOS_LLM_BASE_URL에 전체 경로(예: /v1)가 포함되어 있는지 확인하세요.",
     en: "The baseUrl may be wrong. Check that INKOS_LLM_BASE_URL includes the full path (e.g. /v1).",
   });
 }
 
 export function formatDoctorHintStreamRequirement(language: CliLanguage): string {
   return localize(language, {
-    zh: "检查提供方文档，确认该接口要求 stream=true、stream=false，还是根本不支持 stream",
+    ko: "공급자 문서에서 이 엔드포인트가 stream=true를 요구하는지, stream=false인지, 아예 stream을 지원하지 않는지 확인하세요.",
     en: "Check the provider docs to confirm whether the endpoint requires stream=true, stream=false, or does not support streaming at all.",
   });
 }
 
 export function formatDoctorHintModelName(language: CliLanguage): string {
   return localize(language, {
-    zh: "检查模型名称是否正确（INKOS_LLM_MODEL）",
+    ko: "모델 이름이 올바른지 확인하세요 (INKOS_LLM_MODEL)",
     en: "Check that the model name is correct (INKOS_LLM_MODEL).",
   });
 }
 
 export function formatDoctorHintInvalidApiKey(language: CliLanguage): string {
   return localize(language, {
-    zh: "API Key 无效，检查 INKOS_LLM_API_KEY",
+    ko: "API Key가 유효하지 않습니다. INKOS_LLM_API_KEY를 확인하세요.",
     en: "The API key is invalid. Check INKOS_LLM_API_KEY.",
   });
 }
@@ -429,24 +429,24 @@ export function formatDoctorHintInvalidApiKey(language: CliLanguage): string {
 // Fanfic errors are intentionally bilingual in a single string: they can surface
 // through `--json` output or be rethrown before any book language is known.
 export function formatFanficInvalidModeError(mode: string): string {
-  return `Invalid fanfic mode: "${mode}". Valid modes: canon, au, ooc, cp（无效的同人模式："${mode}"，可选 canon、au、ooc、cp）`;
+  return `Invalid fanfic mode: "${mode}". Valid modes: canon, au, ooc, cp(유효한 모드: canon, au, ooc, cp)`;
 }
 
 export function formatFanficSourceTooShortError(length: number): string {
-  return `Source material too short (${length} chars); provide at least 100 chars（源素材内容过短，仅 ${length} 字符，请提供至少 100 字符的原作素材）`;
+  return `Source material too short (${length} chars); provide at least 100 chars`;
 }
 
 export function formatFanficCanonMissingError(): string {
-  return "No fanfic canon found for this book. Create one with `inkos fanfic init`（该书没有同人正典文件，用 inkos fanfic init 创建同人书）";
+  return "No fanfic canon found for this book. Create one with `inkos fanfic init`";
 }
 
 export function formatFanficSourceDirEmptyError(sourcePath: string): string {
-  return `No .txt or .md files found in ${sourcePath}（目录 ${sourcePath} 中没有 .txt 或 .md 文件）`;
+  return `No .txt or .md files found in ${sourcePath}`;
 }
 
 export function formatChapterSyncNoChanges(language: CliLanguage, checked: number): string {
   return localize(language, {
-    zh: `已核对 ${checked} 章，index.json 字数无需修正。`,
+    ko: `${checked}장 검증 완료. index.json 분량은 수정이 필요 없습니다.`,
     en: `Checked ${checked} chapter(s); index.json word counts already match the files.`,
   });
 }
@@ -454,26 +454,26 @@ export function formatChapterSyncNoChanges(language: CliLanguage, checked: numbe
 export function formatChapterSyncChange(
   language: CliLanguage,
   change: { number: number; title: string; previousWordCount: number; wordCount: number },
-  countingMode: "zh_chars" | "en_words",
+  countingMode: "ko_chars" | "en_words",
 ): string {
   const from = formatLengthCount(change.previousWordCount, countingMode);
   const to = formatLengthCount(change.wordCount, countingMode);
   return localize(language, {
-    zh: `  第${change.number}章 ${change.title}：${from} → ${to}`,
+    ko: `  ${change.number}장 ${change.title}: ${from} → ${to}`,
     en: `  Chapter ${change.number} ${change.title}: ${from} → ${to}`,
   });
 }
 
 export function formatChapterSyncSummary(language: CliLanguage, changed: number, checked: number): string {
   return localize(language, {
-    zh: `已核对 ${checked} 章，修正了 ${changed} 章的 index.json 字数。`,
+    ko: `${checked}장 검증 완료. ${changed}장의 index.json 분량을 수정했습니다.`,
     en: `Checked ${checked} chapter(s); corrected ${changed} index.json word count(s).`,
   });
 }
 
 export function formatChapterSyncMissingFiles(language: CliLanguage, numbers: ReadonlyArray<number>): string {
   return localize(language, {
-    zh: `警告：index.json 中的第 ${numbers.join("、")} 章找不到对应的章节文件，已跳过。`,
+    ko: `경고: index.json의 ${numbers.join(", ")}장에 해당하는 챕터 파일을 찾을 수 없어 건너뜁니다.`,
     en: `Warning: chapter(s) ${numbers.join(", ")} exist in index.json but have no chapter file on disk; skipped.`,
   });
 }
@@ -483,8 +483,8 @@ export function formatChapterDeleteConfirm(
   params: { bookTitle: string; bookId: string; number: number; title: string },
 ): string {
   return localize(language, {
-    zh: `将删除《${params.bookTitle}》(${params.bookId}) 的最新章：第${params.number}章 ${params.title}。`
-      + `章节文件会移入 chapters/.trash/，索引和故事状态回滚到第${params.number - 1}章。确认删除？(y/N) `,
+    ko: `[${params.bookTitle}](${params.bookId})의 최신 장을 삭제합니다: ${params.number}장 ${params.title}.`
+      + `장 파일은 chapters/.trash/로 이동되고, 인덱스와 스토리 상태는 ${params.number - 1}장으로 롤백됩니다. 삭제할까요? (y/N) `,
     en: `Delete the latest chapter of "${params.bookTitle}" (${params.bookId}): chapter ${params.number} ${params.title}? `
       + `The chapter file moves to chapters/.trash/ and the index and story state roll back to chapter ${params.number - 1}. (y/N) `,
   });
@@ -492,7 +492,7 @@ export function formatChapterDeleteConfirm(
 
 export function formatChapterDeleteCancelled(language: CliLanguage): string {
   return localize(language, {
-    zh: "已取消。",
+    ko: "취소되었습니다.",
     en: "Cancelled.",
   });
 }
@@ -503,23 +503,23 @@ export function formatChapterDeleteDone(
 ): string {
   const trashNote = params.trashedFiles.length > 0
     ? params.trashedFiles.join(", ")
-    : localize(language, { zh: "（章节文件已不存在，未移动）", en: "(chapter file was already gone; nothing moved)" });
+    : localize(language, { ko: "(장 파일이 이미 없음 — 이동하지 않음)", en: "(chapter file was already gone; nothing moved)" });
   return localize(language, {
-    zh: `已删除第${params.number}章 ${params.title}：章节文件保留在 ${trashNote}，索引和故事状态已回滚到第${params.rolledBackTo}章。`,
+    ko: `${params.number}장 ${params.title} 삭제됨: 장 파일은 ${trashNote}에 보관되며, 인덱스와 스토리 상태는 ${params.rolledBackTo}장으로 롤백되었습니다.`,
     en: `Deleted chapter ${params.number} ${params.title}: chapter file kept at ${trashNote}; index and story state rolled back to chapter ${params.rolledBackTo}.`,
   });
 }
 
 export function formatBookBackupCreated(language: CliLanguage, bookId: string, backupId: string): string {
   return localize(language, {
-    zh: `已备份 ${bookId} → .inkos/backups/${bookId}/${backupId}/`,
+    ko: `${bookId} 백업 완료 → .inkos/backups/${bookId}/${backupId}/`,
     en: `Backed up ${bookId} → .inkos/backups/${bookId}/${backupId}/`,
   });
 }
 
 export function formatBookBackupListEmpty(language: CliLanguage, bookId: string): string {
   return localize(language, {
-    zh: `${bookId} 还没有备份。用 inkos book backup ${bookId} 创建一份。`,
+    ko: `${bookId}의 백업이 아직 없습니다. inkos book backup ${bookId}으로 생성하세요.`,
     en: `No backups for ${bookId} yet. Create one with: inkos book backup ${bookId}`,
   });
 }
@@ -530,15 +530,15 @@ export function formatBookRestoreDone(
 ): string {
   const preNote = params.preRestoreBackupId
     ? localize(language, {
-        zh: `恢复前的状态已自动备份为 ${params.preRestoreBackupId}。`,
+        ko: `복원 전 상태는 ${params.preRestoreBackupId}로 자동 백업되었습니다.`,
         en: `The pre-restore state was automatically backed up as ${params.preRestoreBackupId}.`,
       })
     : localize(language, {
-        zh: "书目录当时不存在，未创建恢复前备份。",
+        ko: "당시 책 디렉터리가 존재하지 않아 복원 전 백업을 만들지 않았습니다.",
         en: "The book directory did not exist, so no pre-restore backup was created.",
       });
   return localize(language, {
-    zh: `已把 ${params.bookId} 恢复到备份 ${params.backupId}。${preNote}`,
+    ko: `${params.bookId}을(를) 백업 ${params.backupId}(으)로 복원했습니다.${preNote}`,
     en: `Restored ${params.bookId} to backup ${params.backupId}. ${preNote}`,
   });
 }

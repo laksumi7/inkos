@@ -5,7 +5,7 @@ import { getServiceQuickLinks } from "../components/ServiceQuickLinks";
 
 // 每条用例结束后恢复默认语言，避免污染其他测试。
 afterEach(() => {
-  setAppLanguage("zh");
+  setAppLanguage("ko");
 });
 
 describe("service-groups i18n", () => {

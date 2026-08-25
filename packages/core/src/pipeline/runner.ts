@@ -114,9 +114,7 @@ function formatImportedChapter(
   language: LengthLanguage,
   content = chapter.content,
 ): string {
-  return language === "en"
-    ? `Chapter ${index + 1}: ${chapter.title}\n\n${content}`
-    : `第${index + 1}章 ${chapter.title}\n\n${content}`;
+  return `Chapter ${index + 1}: ${chapter.title}\n\n${content}`;
 }
 
 function estimateImportFullTextLength(
@@ -151,9 +149,7 @@ function buildTitleCatalog(
   language: LengthLanguage,
 ): string {
   return chapters.map((chapter, index) =>
-    language === "en"
-      ? `- Chapter ${index + 1}: ${chapter.title} (${chapter.content.length} chars)`
-      : `- 第${index + 1}章：${chapter.title}（${chapter.content.length}字）`,
+    `- Chapter ${index + 1}: ${chapter.title} (${chapter.content.length} chars)`,
   ).join("\n");
 }
 
@@ -165,23 +161,15 @@ function buildTitleCatalog(
 export function buildSpinoffFoundationContext(
   parentCanon: string,
   direction: string | undefined,
-  language: "zh" | "en",
+  language: "ko" | "en",
 ): string {
   const dir = direction?.trim();
-  if (language === "en") {
-    return [
+  return [
       "## This is a SIDE-STORY (番外)",
       "Reuse the established characters, world, and rules from the parent canon below. Tell an INDEPENDENT side plot — a bonus arc, a character backstory, or a what-if — that does NOT advance or contradict the parent work's main storyline.",
       dir ? `\n## Side-story direction\n${dir}` : "",
       `\n## Parent canon (reuse these characters and settings)\n${parentCanon}`,
     ].filter(Boolean).join("\n");
-  }
-  return [
-    "## 这是一部番外",
-    "复用下方正传正典里已确立的角色、世界观与规则。讲一个独立的侧篇故事——支线、角色前传或 what-if——不要推进或违背正传的主线剧情。",
-    dir ? `\n## 番外方向\n${dir}` : "",
-    `\n## 正传正典（复用以下角色与设定）\n${parentCanon}`,
-  ].filter(Boolean).join("\n");
 }
 
 export function buildImportFoundationSource(
@@ -198,19 +186,13 @@ export function buildImportFoundationSource(
   }
 
   const anchorIndexes = pickImportAnchorIndexes(chapters.length, edgeChapterCount, middleAnchorCount);
-  const header = language === "en"
-    ? [
+  const header = [
         "## Import foundation source package",
         "",
         `The imported book has ${chapters.length} chapters. This package selects complete opening chapters, the ending/continuation point, and complete middle anchors. It also keeps the full title catalog. Unselected chapters will be replayed sequentially after foundation generation to rebuild truth files.`,
-      ].join("\n")
-    : [
-        "## 导入基础设定压缩资料包",
-        "",
-        `本次导入共 ${chapters.length} 章。这里选取完整的开篇章节、结尾续写点和中段锚点，并保留完整标题目录；未选章节将在后续顺序回放中逐章分析并沉淀 truth files。`,
       ].join("\n");
-  const catalogTitle = language === "en" ? "## Complete chapter title catalog" : "## 完整章节标题目录";
-  const anchorsTitle = language === "en" ? "## Complete source chapters selected for architecture" : "## 用于反推基础设定的完整锚点章节";
+  const catalogTitle = "## Complete chapter title catalog";
+  const anchorsTitle = "## Complete source chapters selected for architecture";
   const anchorText = anchorIndexes
     .map((index) => {
       const chapter = chapters[index]!;
@@ -486,7 +468,7 @@ export class PipelineRunner {
       const { profile } = await this.loadGenreProfile(book.genre);
       return profile.language;
     } catch {
-      return "zh";
+      return "ko";
     }
   }
 
@@ -495,12 +477,12 @@ export class PipelineRunner {
       const book = await this.state.loadBookConfig(bookId);
       return await this.resolveBookLanguage(book);
     } catch {
-      return "zh";
+      return "ko";
     }
   }
 
   private languageFromLengthSpec(lengthSpec: Pick<LengthSpec, "countingMode">): LengthLanguage {
-    return lengthSpec.countingMode === "en_words" ? "en" : "zh";
+    return lengthSpec.countingMode === "en_words" ? "en" : "ko";
   }
 
   private logStage(language: LengthLanguage, message: { zh: string; en: string }): void {
@@ -541,7 +523,7 @@ export class PipelineRunner {
     readonly mode: "original" | "fanfic" | "series";
     readonly sourceCanon?: string;
     readonly styleGuide?: string;
-    readonly language: "zh" | "en";
+    readonly language: "ko" | "en";
     readonly stageLanguage: LengthLanguage;
     readonly targetChapters?: number;
     readonly maxRetries?: number;
@@ -628,30 +610,19 @@ export class PipelineRunner {
       }>;
       readonly overallFeedback: string;
     },
-    language: "zh" | "en",
+    language: "ko" | "en",
   ): string {
     const dimensionLines = review.dimensions
       .map((dimension) => (
-        language === "en"
-          ? `- ${dimension.name} [${dimension.score}]: ${dimension.feedback}`
-          : `- ${dimension.name}（${dimension.score}分）：${dimension.feedback}`
-      ))
+        `- ${dimension.name} [${dimension.score}]: ${dimension.feedback}`))
       .join("\n");
 
-    return language === "en"
-      ? [
+    return [
           "## Overall Feedback",
           review.overallFeedback,
           "",
           "## Dimension Notes",
           dimensionLines || "- none",
-        ].join("\n")
-      : [
-          "## 总评",
-          review.overallFeedback,
-          "",
-          "## 分项问题",
-          dimensionLines || "- 无",
         ].join("\n");
   }
 
@@ -768,7 +739,7 @@ export class PipelineRunner {
     this.logStage(stageLanguage, { zh: "生成基础设定", en: "generating foundation" });
     const { profile: gp } = await this.loadGenreProfile(book.genre);
     const reviewer = new FoundationReviewerAgent(this.agentCtxFor("foundation-reviewer", book.id));
-    const resolvedLanguage = (book.language ?? gp.language) === "en" ? "en" as const : "zh" as const;
+    const resolvedLanguage = (book.language ?? gp.language) === "en" ? "en" as const : "ko" as const;
     const foundation = await this.generateAndReviewFoundation({
       generate: (reviewFeedback) => architect.generateFoundation(
         book,
@@ -898,7 +869,7 @@ export class PipelineRunner {
     });
 
     const reviewer = new FoundationReviewerAgent(this.agentCtxFor("foundation-reviewer", bookId));
-    const resolvedLanguage = (book.language ?? "zh") === "en" ? "en" as const : "zh" as const;
+    const resolvedLanguage = (book.language ?? "ko") === "en" ? "en" as const : "ko" as const;
     try {
       const review = await reviewer.review({
         foundation,
@@ -1013,7 +984,7 @@ export class PipelineRunner {
     const reviewer = new FoundationReviewerAgent(this.agentCtxFor("foundation-reviewer", book.id));
     this.logStage(stageLanguage, { zh: "生成同人基础设定", en: "generating fanfic foundation" });
     const { profile: gp } = await this.loadGenreProfile(book.genre);
-    const resolvedLanguage = (book.language ?? gp.language) === "en" ? "en" as const : "zh" as const;
+    const resolvedLanguage = (book.language ?? gp.language) === "en" ? "en" as const : "ko" as const;
     const foundation = await this.generateAndReviewFoundation({
       generate: (reviewFeedback) => architect.generateFanficFoundation(
         book,
@@ -1071,7 +1042,7 @@ export class PipelineRunner {
     const architect = new ArchitectAgent(this.agentCtxFor("architect", book.id));
     const reviewer = new FoundationReviewerAgent(this.agentCtxFor("foundation-reviewer", book.id));
     const { profile: gp } = await this.loadGenreProfile(book.genre);
-    const resolvedLanguage = (book.language ?? gp.language) === "en" ? "en" as const : "zh" as const;
+    const resolvedLanguage = (book.language ?? gp.language) === "en" ? "en" as const : "ko" as const;
     const spinoffContext = buildSpinoffFoundationContext(parentCanon, direction, resolvedLanguage);
 
     this.logStage(stageLanguage, { zh: "生成番外基础设定", en: "generating side-story foundation" });
@@ -1662,9 +1633,7 @@ export class PipelineRunner {
       }
       await archiveChapterVersion(bookDir, targetChapter, content, "revision");
       const reviseLang = book.language ?? gp.language;
-      const reviseHeading = reviseLang === "en"
-        ? `# Chapter ${targetChapter}: ${chapterMeta.title}`
-        : `# 第${targetChapter}章 ${chapterMeta.title}`;
+      const reviseHeading = `# Chapter ${targetChapter}: ${chapterMeta.title}`;
 
       // Only the latest chapter owns current truth. Reworking an older chapter
       // invalidates its descendants, but must not rewind the live story state.
@@ -1681,9 +1650,7 @@ export class PipelineRunner {
       }
 
       // Update index
-      const downstreamRevisionNotice = language === "en"
-        ? `[warning] Chapter ${targetChapter} changed; re-review this downstream chapter for continuity.`
-        : `[warning] 第${targetChapter}章已重写，请重新检查本章与前文的连续性。`;
+      const downstreamRevisionNotice = `[warning] Chapter ${targetChapter} changed; re-review this downstream chapter for continuity.`;
       const updatedIndex = index.map((ch) => {
         if (ch.number === targetChapter) {
           return {
@@ -2072,9 +2039,7 @@ export class PipelineRunner {
       auditResult = {
         passed: false,
         issues: [],
-        summary: pipelineLang === "en"
-          ? "Not reviewed yet (manual mode: stopped after writing — run review when ready)."
-          : "尚未审查（手动模式：写完即停，需要时点“审查”）。",
+        summary: "Not reviewed yet (manual mode: stopped after writing — run review when ready).",
       };
     } else {
       const auditor = new ContinuityAuditor(this.agentCtxFor("auditor", bookId));
@@ -2184,9 +2149,7 @@ export class PipelineRunner {
       }
     }
     if (persistenceOutput.title !== output.title) {
-      const description = pipelineLang === "en"
-        ? `Chapter title "${output.title}" was auto-adjusted to "${persistenceOutput.title}".`
-        : `章节标题"${output.title}"已自动调整为"${persistenceOutput.title}"。`;
+      const description = `Chapter title "${output.title}" was auto-adjusted to "${persistenceOutput.title}".`;
       this.config.logger?.warn(`[title] ${description}`);
       auditResult = {
         ...auditResult,
@@ -2194,9 +2157,7 @@ export class PipelineRunner {
           severity: "warning",
           category: "title-dedup",
           description,
-          suggestion: pipelineLang === "en"
-            ? "If the auto-renamed title is weak, revise the chapter title manually."
-            : "如果自动改名不理想，可以在后续手动修订章节标题。",
+          suggestion: "If the auto-renamed title is weak, revise the chapter title manually.",
         }],
       };
     }
@@ -2690,7 +2651,7 @@ export class PipelineRunner {
 
     const book = await this.state.loadBookConfig(bookId);
     const { profile: gp } = await this.loadGenreProfile(book.genre);
-    const lang = (book.language ?? gp.language) === "en" ? "en" as const : "zh" as const;
+    const lang = (book.language ?? gp.language) === "en" ? "en" as const : "ko" as const;
 
     // Statistical fingerprint (language-aware: words for en, characters for zh)
     const profile = analyzeStyle(sample, sourceName, lang);
@@ -2700,15 +2661,12 @@ export class PipelineRunner {
     if (sample.length < 500) {
       qualitativeGuide = this.buildDeterministicStyleGuide(profile, {
         language: lang,
-        reason: lang === "en"
-          ? `The sample is short (${sample.length} chars), so this guide uses the statistical fingerprint instead of LLM qualitative extraction.`
-          : `样本文本较短（${sample.length}字），本次先使用统计指纹生成文风指南，不强行调用 LLM 做定性拆解。`,
+        reason: `The sample is short (${sample.length} chars), so this guide uses the statistical fingerprint instead of LLM qualitative extraction.`,
       });
     } else {
       try {
         // LLM qualitative extraction (language-aware prompt)
-        const styleSystemPrompt = lang === "en"
-          ? `You are a literary style analyst. Analyze the writing style of the reference text and extract qualitative, imitable features.
+        const styleSystemPrompt = `You are a literary style analyst. Analyze the writing style of the reference text and extract qualitative, imitable features.
 
 Output format (Markdown):
 ## Narrative Voice & Tone
@@ -2735,38 +2693,8 @@ Output format (Markdown):
 ## Distinctive Habits
 (any personal writing habits worth imitating)
 
-Base the analysis on the text's actual features, not generalities. Support each section with 1-2 quoted lines from the original.`
-          : `你是一位文学风格分析专家。分析参考文本的写作风格，提取可供模仿的定性特征。
-
-输出格式（Markdown）：
-## 叙事声音与语气
-（冷峻/热烈/讽刺/温情/...，附1-2个原文例句）
-
-## 对话风格
-（角色说话的共性特征：句子长短、口头禅倾向、方言痕迹、对话节奏）
-
-## 场景描写特征
-（五感偏好、意象选择、描写密度、环境与情绪的关联方式）
-
-## 转折与衔接手法
-（场景如何切换、时间跳跃的处理方式、段落间的过渡特征）
-
-## 节奏特征
-（长短句分布、段落长度偏好、高潮/舒缓的交替方式）
-
-## 词汇偏好
-（高频特色用词、比喻/修辞倾向、口语化程度）
-
-## 情绪表达方式
-（直白抒情 vs 动作外化、内心独白的频率和风格）
-
-## 独特习惯
-（任何值得模仿的个人写作习惯）
-
-分析必须基于原文实际特征，不要泛泛而谈。每个部分用1-2个原文例句佐证。`;
-        const styleUserPrompt = lang === "en"
-          ? `Analyze the writing style of the following reference text:\n\n${sample}`
-          : `分析以下参考文本的写作风格：\n\n${sample}`;
+Base the analysis on the text's actual features, not generalities. Support each section with 1-2 quoted lines from the original.`;
+        const styleUserPrompt = `Analyze the writing style of the following reference text:\n\n${sample}`;
         const response = await runWorkerAgent(this.config.client, this.config.model, appendActivatedSkillGuidance([
           { role: "system", content: styleSystemPrompt },
           { role: "user", content: styleUserPrompt },
@@ -2775,16 +2703,12 @@ Base the analysis on the text's actual features, not generalities. Support each 
           ? response.content
           : this.buildDeterministicStyleGuide(profile, {
               language: lang,
-              reason: lang === "en"
-                ? "The LLM returned empty style analysis; using the statistical fingerprint fallback."
-                : "LLM 未返回有效文风分析，本次使用统计指纹兜底生成文风指南。",
+              reason: "The LLM returned empty style analysis; using the statistical fingerprint fallback.",
             });
       } catch (error) {
         qualitativeGuide = this.buildDeterministicStyleGuide(profile, {
           language: lang,
-          reason: lang === "en"
-            ? `LLM qualitative extraction failed: ${error instanceof Error ? error.message : String(error)}. Using the statistical fingerprint fallback.`
-            : `LLM 定性拆解失败：${error instanceof Error ? error.message : String(error)}。本次使用统计指纹兜底生成文风指南。`,
+          reason: `LLM qualitative extraction failed: ${error instanceof Error ? error.message : String(error)}. Using the statistical fingerprint fallback.`,
         });
       }
     }
@@ -2805,10 +2729,9 @@ Base the analysis on the text's actual features, not generalities. Support each 
       readonly rhetoricalFeatures: ReadonlyArray<string>;
       readonly sourceName?: string;
     },
-    options: { readonly language: "zh" | "en"; readonly reason: string },
+    options: { readonly language: "ko" | "en"; readonly reason: string },
   ): string {
-    if (options.language === "en") {
-      return [
+    return [
         "# Style Guide",
         "",
         `> ${options.reason}`,
@@ -2827,27 +2750,6 @@ Base the analysis on the text's actual features, not generalities. Support each 
         "- Keep sentence and paragraph rhythm close to the sample when drafting.",
         "- If this guide feels too thin, import a longer excerpt later; the file will be replaced.",
       ].join("\n");
-    }
-
-    return [
-      "# 文风指南",
-      "",
-      `> ${options.reason}`,
-      "",
-      "## 统计风格指纹",
-      `- 来源：${profile.sourceName ?? "unknown"}`,
-      `- 平均句长：${profile.avgSentenceLength}`,
-      `- 句长波动：${profile.sentenceLengthStdDev}`,
-      `- 平均段落长度：${profile.avgParagraphLength}`,
-      `- 词汇多样性：${Math.round(profile.vocabularyDiversity * 100)}%`,
-      profile.topPatterns.length > 0 ? `- 高频句首/模式：${profile.topPatterns.join("、")}` : "- 高频句首/模式：样本内不明显",
-      profile.rhetoricalFeatures.length > 0 ? `- 修辞特征：${profile.rhetoricalFeatures.join("、")}` : "- 修辞特征：样本内不明显",
-      "",
-      "## 使用方式",
-      "- 这是一份轻量文风指纹，不是完整仿写圣经。",
-      "- 后续写作优先参考句长、段落长度、节奏波动和可见修辞。",
-      "- 如果想得到更稳定的定性拆解，后续可以导入更长片段覆盖本文件。",
-    ].join("\n");
   }
 
   /**
@@ -3058,7 +2960,7 @@ ${matrix}`,
               generate: (reviewFeedback) => architect.generateFoundationFromImport(book, foundationSource, undefined, reviewFeedback, { importMode: "series" }),
               reviewer: new FoundationReviewerAgent(this.agentCtxFor("foundation-reviewer", input.bookId)),
               mode: "series",
-              language: resolvedLanguage === "en" ? "en" : "zh",
+              language: resolvedLanguage === "en" ? "en" : "ko",
               stageLanguage: resolvedLanguage,
               targetChapters: book.targetChapters,
             })
@@ -3338,8 +3240,7 @@ ${matrix}`,
   }
 
   private buildImportReplayStateSeed(language: LengthLanguage): string {
-    if (language === "en") {
-      return [
+    return [
         "# Current State",
         "",
         "| Field | Value |",
@@ -3353,42 +3254,16 @@ ${matrix}`,
         "| Current Conflict | (not set) |",
         "",
       ].join("\n");
-    }
-
-    return [
-      "# 当前状态",
-      "",
-      "| 字段 | 值 |",
-      "| --- | --- |",
-      "| 当前章节 | 0 |",
-      "| 当前位置 | （未设定） |",
-      "| 主角状态 | （未设定） |",
-      "| 当前目标 | （未设定） |",
-      "| 当前限制 | （未设定） |",
-      "| 当前敌我 | （未设定） |",
-      "| 当前冲突 | （未设定） |",
-      "",
-    ].join("\n");
   }
 
   private buildImportReplayHooksSeed(language: LengthLanguage): string {
-    if (language === "en") {
-      return [
+    return [
         "# Pending Hooks",
         "",
         "| hook_id | start_chapter | type | status | last_advanced_chapter | expected_payoff | notes |",
         "| --- | --- | --- | --- | --- | --- | --- |",
         "",
       ].join("\n");
-    }
-
-    return [
-      "# 伏笔池",
-      "",
-      "| hook_id | 起始章节 | 类型 | 状态 | 最近推进 | 预期回收 | 备注 |",
-      "| --- | --- | --- | --- | --- | --- | --- |",
-      "",
-    ].join("\n");
   }
 
   private assertChapterContentNotEmpty(content: string, chapterNumber: number, stage: string): void {

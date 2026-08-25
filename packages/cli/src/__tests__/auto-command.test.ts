@@ -38,7 +38,7 @@ vi.mock("../localization.js", () => ({
   formatWriteNextComplete: vi.fn(() => "done"),
   formatAutoWriteStart: vi.fn(() => "auto-start"),
   formatAutoWriteAlreadyComplete: vi.fn(() => "nothing-to-do"),
-  resolveCliLanguage: vi.fn(() => "zh"),
+  resolveCliLanguage: vi.fn(() => "ko"),
 }));
 
 function chapterResult(chapterNumber: number, status = "ready-for-review") {
@@ -58,7 +58,7 @@ describe("inkos auto command", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     loadBookConfigMock.mockResolvedValue({
-      language: "zh",
+      language: "ko",
       writing: { reviewMode: "manual" },
     });
     loadConfigMock.mockResolvedValue({

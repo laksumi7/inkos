@@ -148,10 +148,10 @@ import {
 
 // -- Studio server language (read per request from the project config's `language`) --
 
-type StudioLanguage = "zh" | "en";
+type StudioLanguage = "ko" | "en";
 
 function normalizeStudioLanguage(value: unknown): StudioLanguage {
-  return value === "en" ? "en" : "zh";
+  return value === "en" ? "en" : "ko";
 }
 
 function pick(lang: StudioLanguage, zh: string, en: string): string {
@@ -191,7 +191,7 @@ const PIPELINE_STAGES: Record<string, ReadonlyArray<BilingualLabel>> = {
   auditor: [{ zh: "审计章节", en: "Audit chapter" }],
 };
 
-function pipelineStages(agent: string, lang: StudioLanguage = "zh"): string[] | undefined {
+function pipelineStages(agent: string, lang: StudioLanguage = "ko"): string[] | undefined {
   return PIPELINE_STAGES[agent]?.map((stage) => pick(lang, stage.zh, stage.en));
 }
 
@@ -232,7 +232,7 @@ const TOOL_LABELS: Record<string, BilingualLabel> = {
   select_narrative_branch: { zh: "采用候选分支", en: "Select candidate branch" },
 };
 
-function resolveToolLabel(tool: string, agent?: string, lang: StudioLanguage = "zh"): string {
+function resolveToolLabel(tool: string, agent?: string, lang: StudioLanguage = "ko"): string {
   if (tool === "sub_agent" && agent) {
     const label = AGENT_LABELS[agent];
     return label ? pick(lang, label.zh, label.en) : agent;
@@ -416,7 +416,7 @@ function normalizeApiBookId(value: unknown, fieldName: string): string | null {
   return bookId;
 }
 
-function nonTextModelMessage(modelId: string, lang: StudioLanguage = "zh"): string {
+function nonTextModelMessage(modelId: string, lang: StudioLanguage = "ko"): string {
   return pick(
     lang,
     `模型 ${modelId} 不适合文本聊天/写作。请在模型选择器中改用文本模型，例如 gemini-2.5-flash、gemini-2.5-pro 或对应服务的 chat 模型。`,
@@ -994,7 +994,7 @@ function validateAgentActionExecution(args: {
   readonly collectedToolExecs: ReadonlyArray<CollectedToolExec>;
   readonly language?: StudioLanguage;
 }): string | undefined {
-  const lang = args.language ?? "zh";
+  const lang = args.language ?? "ko";
   const failedExec = args.collectedToolExecs.find(isLikelyFailedToolResult);
   if (failedExec) {
     const detail = failedExec.error ?? failedExec.result ?? pick(lang, "未知错误", "unknown error");
@@ -1079,7 +1079,7 @@ function classifyAgentFailure(message: string): AgentFailureKind {
 
 function formatAgentFailure(
   message: string,
-  lang: StudioLanguage = "zh",
+  lang: StudioLanguage = "ko",
 ): { readonly code: string; readonly message: string; readonly status: 409 | 500 | 502 } {
   const kind = classifyAgentFailure(message);
   if (kind === "busy") {
@@ -1197,7 +1197,7 @@ function requirePayloadText(value: string | undefined, message: string): string 
   return text;
 }
 
-function toolResultText(result: unknown, lang: StudioLanguage = "zh"): string {
+function toolResultText(result: unknown, lang: StudioLanguage = "ko"): string {
   const text = extractToolError(result).trim();
   return text || pick(lang, "已完成。", "Done.");
 }
@@ -1220,7 +1220,7 @@ async function executeConfirmedProductionAction(args: {
   readonly signal: AbortSignal;
   readonly onTaskChange: (exec: CollectedToolExec) => Promise<void>;
 }): Promise<CollectedToolExec> {
-  const lang = args.language ?? "zh";
+  const lang = args.language ?? "ko";
   const id = args.taskId;
   const actionPayload = args.actionPayload;
   const configuredSkills = await loadAvailableAgentSkills({ projectRoot: args.root });
@@ -2207,7 +2207,7 @@ function shouldTrustStaticModelsWhenLiveListUnavailable(endpoint: ReturnType<typ
   return endpoint?.group === "aggregator";
 }
 
-async function withTimeout<T>(promise: Promise<T>, timeoutMs: number, label: string, lang: StudioLanguage = "zh"): Promise<T> {
+async function withTimeout<T>(promise: Promise<T>, timeoutMs: number, label: string, lang: StudioLanguage = "ko"): Promise<T> {
   let timeout: ReturnType<typeof setTimeout> | undefined;
   try {
     return await Promise.race([
@@ -2234,7 +2234,7 @@ function formatServiceProbeError(args: {
   readonly error: string;
   readonly language?: StudioLanguage;
 }): string {
-  const lang = args.language ?? "zh";
+  const lang = args.language ?? "ko";
   const rawDetail = args.error
     .replace(/\n\s*\(baseUrl:[\s\S]*?\)$/m, "")
     .trim();
@@ -2316,7 +2316,7 @@ async function fetchModelsFromServiceBaseUrl(
   baseUrl: string,
   apiKey: string,
   proxyUrl?: string,
-  lang: StudioLanguage = "zh",
+  lang: StudioLanguage = "ko",
 ): Promise<{ models: Array<{ id: string; name: string }>; error?: string; authFailed?: boolean }> {
   const endpoint = isCustomServiceId(serviceId)
     ? undefined
@@ -2354,7 +2354,7 @@ async function fetchModelsFromServiceBaseUrl(
   }
 }
 
-function buildBearerAuthHeaders(apiKey: string | undefined, lang: StudioLanguage = "zh"): Record<string, string> {
+function buildBearerAuthHeaders(apiKey: string | undefined, lang: StudioLanguage = "ko"): Record<string, string> {
   const trimmed = apiKey?.trim() ?? "";
   if (!trimmed) return {};
   if (!/^[\x20-\x7e]+$/.test(trimmed)) {
@@ -2378,7 +2378,7 @@ async function probeServiceCapabilities(args: {
   proxyUrl?: string;
   language?: StudioLanguage;
 }): Promise<ServiceProbeResult> {
-  const lang = args.language ?? "zh";
+  const lang = args.language ?? "ko";
   const rawConfig = await loadRawConfig(args.root).catch(() => ({} as Record<string, unknown>));
   const llm = (rawConfig.llm as Record<string, unknown> | undefined) ?? {};
   const envConfig = await readEnvConfigStatus(args.root);
@@ -2817,9 +2817,9 @@ export function createStudioServer(initialConfig: ProjectConfig, root: string, o
       rawGenres.map(async (g) => {
         try {
           const { profile } = await readGenreProfile(root, g.id);
-          return { ...g, language: profile.language ?? "zh" };
+          return { ...g, language: profile.language ?? "ko" };
         } catch {
-          return { ...g, language: "zh" };
+          return { ...g, language: "ko" };
         }
       }),
     );
@@ -2862,7 +2862,7 @@ export function createStudioServer(initialConfig: ProjectConfig, root: string, o
         intent: "create_book",
         title: body.title,
         genre: body.genre,
-        language: body.language === "en" ? "en" : body.language === "zh" ? "zh" : undefined,
+        language: body.language === "en" ? "en" : body.language === "ko" ? "ko" : undefined,
         platform: body.platform,
         chapterWordCount: body.chapterWordCount,
         targetChapters: body.targetChapters,
@@ -3003,7 +3003,7 @@ export function createStudioServer(initialConfig: ProjectConfig, root: string, o
         state.loadBookConfig(id),
         buildPipelineConfig({ bookIdForSettings: id }),
       ]);
-      const language = book.language === "en" ? "en" : "zh";
+      const language = book.language === "en" ? "en" : "ko";
       const requestedBrief = typeof body.brief === "string" ? body.brief.trim() : "";
       const response = await runWorkerAgent(
         pipelineConfig.client,
@@ -4136,7 +4136,7 @@ export function createStudioServer(initialConfig: ProjectConfig, root: string, o
       if (updates.stream !== undefined) {
         existing.llm.stream = updates.stream;
       }
-      if (updates.language === "zh" || updates.language === "en") {
+      if (updates.language === "ko" || updates.language === "en") {
         existing.language = updates.language;
       }
       const { writeFile: writeFileFs } = await import("node:fs/promises");
@@ -4683,8 +4683,8 @@ export function createStudioServer(initialConfig: ProjectConfig, root: string, o
           throw new ApiError(404, "BOOK_NOT_FOUND", `Book not found: ${agentBookId}`);
         }
       }
-      const configLanguage = config.language === "en" ? "en" : "zh";
-      const bookLanguage = activeBookConfig?.language === "en" ? "en" : activeBookConfig?.language === "zh" ? "zh" : undefined;
+      const configLanguage = config.language === "en" ? "en" : "ko";
+      const bookLanguage = activeBookConfig?.language === "en" ? "en" : activeBookConfig?.language === "ko" ? "ko" : undefined;
       const requestedLanguage = actionPayload?.shortRun?.language ?? actionPayload?.createBook?.language;
       const surfaceLanguage = agentBookId
         ? (bookLanguage ?? configLanguage)
@@ -5302,7 +5302,7 @@ export function createStudioServer(initialConfig: ProjectConfig, root: string, o
   // --- Language setup ---
 
   app.post("/api/v1/project/language", async (c) => {
-    const { language } = await c.req.json<{ language: "zh" | "en" }>();
+    const { language } = await c.req.json<{ language: "ko" | "en" }>();
     const configPath = join(root, "inkos.json");
     try {
       const raw = await readFile(configPath, "utf-8");
@@ -5730,7 +5730,7 @@ export function createStudioServer(initialConfig: ProjectConfig, root: string, o
         ...(updates.chapterWordCount !== undefined ? { chapterWordCount: Number(updates.chapterWordCount) } : {}),
         ...(updates.targetChapters !== undefined ? { targetChapters: Number(updates.targetChapters) } : {}),
         ...(updates.status !== undefined ? { status: updates.status as typeof book.status } : {}),
-        ...(updates.language !== undefined ? { language: updates.language as "zh" | "en" } : {}),
+        ...(updates.language !== undefined ? { language: updates.language as "ko" | "en" } : {}),
         updatedAt: new Date().toISOString(),
       };
       await state.saveBookConfig(id, updated);
@@ -5858,7 +5858,7 @@ export function createStudioServer(initialConfig: ProjectConfig, root: string, o
       "---",
       `name: ${yamlScalar(body.name)}`,
       `id: ${yamlScalar(body.id)}`,
-      `language: ${yamlScalar(body.language ?? "zh")}`,
+      `language: ${yamlScalar(body.language ?? "ko")}`,
       `chapterTypes: ${JSON.stringify(body.chapterTypes ?? [])}`,
       `fatigueWords: ${JSON.stringify(body.fatigueWords ?? [])}`,
       `numericalSystem: ${body.numericalSystem ?? false}`,
@@ -5894,7 +5894,7 @@ export function createStudioServer(initialConfig: ProjectConfig, root: string, o
       "---",
       `name: ${yamlScalar(p.name ?? genreId)}`,
       `id: ${yamlScalar(p.id ?? genreId)}`,
-      `language: ${yamlScalar(p.language ?? "zh")}`,
+      `language: ${yamlScalar(p.language ?? "ko")}`,
       `chapterTypes: ${JSON.stringify(p.chapterTypes ?? [])}`,
       `fatigueWords: ${JSON.stringify(p.fatigueWords ?? [])}`,
       `numericalSystem: ${p.numericalSystem ?? false}`,
@@ -6066,7 +6066,7 @@ export function createStudioServer(initialConfig: ProjectConfig, root: string, o
       targetChapters: body.targetChapters ?? 100,
       chapterWordCount: body.chapterWordCount ?? 3000,
       fanficMode: (body.mode ?? "canon") as "canon",
-      ...(body.language ? { language: body.language as "zh" | "en" } : {}),
+      ...(body.language ? { language: body.language as "ko" | "en" } : {}),
       createdAt: now,
       updatedAt: now,
     };
@@ -6133,7 +6133,7 @@ export function createStudioServer(initialConfig: ProjectConfig, root: string, o
     } catch {
       return c.json({ error: `Parent book "${body.parentBookId}" not found` }, 404);
     }
-    const language = (body.language ?? parent.language) as "zh" | "en" | undefined;
+    const language = (body.language ?? parent.language) as "ko" | "en" | undefined;
     const now = new Date().toISOString();
     const bookConfig = buildStudioBookConfig({
       title: body.title,
@@ -6188,7 +6188,7 @@ export function createStudioServer(initialConfig: ProjectConfig, root: string, o
       platform: body.platform,
       targetChapters: body.targetChapters,
       chapterWordCount: body.chapterWordCount,
-      ...(body.language ? { language: body.language as "zh" | "en" } : {}),
+      ...(body.language ? { language: body.language as "ko" | "en" } : {}),
     }, now);
     const bookId = bookConfig.id;
     if (!bookId) {
@@ -6306,7 +6306,7 @@ export function createStudioServer(initialConfig: ProjectConfig, root: string, o
         if (graph) films.push({ projectId, title: graph.title || projectId });
       } catch { /* skip dirs without valid story-graph */ }
     }
-    films.sort((a, b) => a.title.localeCompare(b.title, "zh"));
+    films.sort((a, b) => a.title.localeCompare(b.title, "ko"));
     return c.json({ films });
   });
 

@@ -30,7 +30,7 @@ export interface PlayActionInterpreterLike {
   readonly interpret: (input: {
     readonly input: string;
     readonly sceneBrief: string;
-    readonly language?: "zh" | "en";
+    readonly language?: "ko" | "en";
   }) => Promise<PlayActionIntentInput>;
 }
 
@@ -40,7 +40,7 @@ export interface PlayWorldMutatorLike {
     readonly input: string;
     readonly action: PlayActionIntentInput;
     readonly context: string;
-    readonly language?: "zh" | "en";
+    readonly language?: "ko" | "en";
   }) => Promise<PlayMutationInput>;
 }
 
@@ -53,7 +53,7 @@ export interface PlaySceneRendererLike {
     readonly stateBrief: string;
     readonly replayContext?: string;
     readonly mode?: "open" | "guided";
-    readonly language?: "zh" | "en";
+    readonly language?: "ko" | "en";
     readonly worldPremise?: string;
   }) => Promise<PlaySceneRender>;
 }
@@ -67,7 +67,7 @@ export interface PlaySceneReconcilerLike {
     readonly sceneText: string;
     readonly context: string;
     readonly stateBrief: string;
-    readonly language?: "zh" | "en";
+    readonly language?: "ko" | "en";
     readonly worldPremise?: string;
   }) => Promise<PlayMutationInput>;
 }
@@ -162,10 +162,10 @@ export class PlayRunner {
     }
 
     const world = await this.store.loadWorld(this.options.worldId);
-    const language = world?.language ?? "zh";
+    const language = world?.language ?? "ko";
     const action: PlayActionIntent = {
       actionKind: "look",
-      intent: language === "en" ? "Seed the opening state for the first playable scene." : "播种第一幕已成立的开场状态。",
+      intent: "Seed the opening state for the first playable scene.",
       manner: "",
       risk: "",
       ambiguity: "",
@@ -219,9 +219,7 @@ export class PlayRunner {
     if (finalMutation.blocked || !isOpeningGraphReady(seededGraph)) {
       throw new PlayOpeningSeedError(
         finalMutation.blockedReason
-          || (language === "en"
-            ? "The opening scene did not produce a usable player/world graph. Retry world creation."
-            : "开场没有生成可用的玩家与世界图谱，请重试创建互动世界。"),
+          || ("The opening scene did not produce a usable player/world graph. Retry world creation."),
       );
     }
     await this.store.writeProjection(this.options.worldId, this.options.runId, "projections/state.md", renderStateBrief({ action, mutation: finalMutation }));
@@ -262,11 +260,11 @@ export class PlayRunner {
     options: { readonly replayContext?: string },
   ): Promise<PlayStepResult> {
     const world = await this.store.loadWorld(this.options.worldId);
-    const language = world?.language ?? "zh";
+    const language = world?.language ?? "ko";
     const sceneBrief = await this.readOptionalProjection("projections/scene.md");
     const action = PlayActionIntentSchema.parse(await this.actionInterpreter.interpret({
       input: rawInput,
-      sceneBrief: sceneBrief || (language === "en" ? "A new turn begins; carry over the current world state." : "新回合开始，沿用当前世界状态。"),
+      sceneBrief: sceneBrief || ("A new turn begins; carry over the current world state."),
       language,
     }));
     const worldContext = renderPlayWorldContext(world, language);
@@ -432,7 +430,7 @@ export class PlayRunner {
       replayContext: buildReplayContext({
         originalInput: last.rawInput,
         replacementInput: input?.trim(),
-        language: (await this.store.loadWorld(this.options.worldId))?.language ?? "zh",
+        language: (await this.store.loadWorld(this.options.worldId))?.language ?? "ko",
       }),
     });
     const nextGraph = readGraphSnapshot(this.db);
@@ -473,7 +471,7 @@ export class PlayRunner {
     };
   }
 
-  private async buildContextBrief(sceneBrief: string, language: "zh" | "en", world: PlayWorld | null): Promise<string> {
+  private async buildContextBrief(sceneBrief: string, language: "ko" | "en", world: PlayWorld | null): Promise<string> {
     const stateBrief = await this.readOptionalProjection("projections/state.md");
     const isEn = language === "en";
     const worldContext = renderPlayWorldContext(world, language);
@@ -506,7 +504,7 @@ function isOpeningGraphReady(graph: PlayGraphSnapshot | null): boolean {
 function buildOpeningSeedInput(input: {
   readonly sceneText: string;
   readonly suggestedActions: readonly string[];
-  readonly language: "zh" | "en";
+  readonly language: "ko" | "en";
   readonly premise?: string;
 }): string {
   const isEn = input.language === "en";
@@ -533,11 +531,10 @@ function buildOpeningSeedInput(input: {
 function buildReplayContext(input: {
   readonly originalInput: string;
   readonly replacementInput?: string;
-  readonly language: "zh" | "en";
+  readonly language: "ko" | "en";
 }): string {
   const replacement = input.replacementInput?.trim();
-  if (input.language === "en") {
-    return [
+  return [
       "This is a regeneration of the previous turn, not a new next turn.",
       `Original player input: ${input.originalInput}`,
       replacement && replacement !== input.originalInput ? `Replacement instruction from user: ${replacement}` : "",
@@ -546,19 +543,9 @@ function buildReplayContext(input: {
       "Do not add new player actions the user did not take. Vary prose, sensory detail, pressure, and emphasis while staying inside the same applied state.",
       "Concrete new facts, people, objects, locations, or clues must already be present in Applied changes or Current state summary.",
     ].filter(Boolean).join("\n");
-  }
-  return [
-    "这是在重写上一回合，不是推进新的下一回合。",
-    `原玩家动作：${input.originalInput}`,
-    replacement && replacement !== input.originalInput ? `用户替换说明：${replacement}` : "",
-    "除非替换说明明确改变动作，否则保持同一个玩家动作。",
-    "当前状态摘要是权威，尤其是 Time/时间段：不得倒退时间，不得另写经过时长，也不得写另一个钟点。",
-    "不要加入玩家没有做的新动作。可以换表达、感官细节、压迫和侧重点，但必须留在同一份已应用状态里。",
-    "具体新事实、人物、物件、地点或线索必须已经出现在已应用变化或当前状态摘要中。",
-  ].filter(Boolean).join("\n");
 }
 
-function renderPlayWorldContext(world: PlayWorld | null | undefined, language: "zh" | "en"): string {
+function renderPlayWorldContext(world: PlayWorld | null | undefined, language: "ko" | "en"): string {
   if (!world) return "";
   const premise = world.premise?.trim();
   const worldContract = world.worldContract?.trim();
@@ -667,7 +654,7 @@ function isEmptyMutationSupplement(mutation: PlayMutation): boolean {
     && !mutation.blocked;
 }
 
-function renderEntityRoster(entities: ReadonlyArray<PlayEntity>, language: "zh" | "en"): string {
+function renderEntityRoster(entities: ReadonlyArray<PlayEntity>, language: "ko" | "en"): string {
   if (entities.length === 0) {
     return "";
   }

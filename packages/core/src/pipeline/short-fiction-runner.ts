@@ -164,7 +164,7 @@ async function produceShort(
   outDir: string,
   providedStoryId: string | undefined,
 ): Promise<ShortFictionRunResult> {
-  const language = options.language ?? "zh";
+  const language = options.language ?? "ko";
   const chapterCount = boundedInteger(
     options.chapterCount,
     SHORT_FICTION_DEFAULT_CHAPTERS,
@@ -247,22 +247,12 @@ async function produceShort(
       outlineRevisionWarning = error instanceof Error ? error.message : String(error);
       outlineMarkdown = outlineV1.rawContent;
       await writeText(root, join(baseDir, "outline", "v002.md"), outlineMarkdown);
-      await writeText(root, join(baseDir, "reviews", "outline-v002-warning.md"), language === "en"
-        ? [
+      await writeText(root, join(baseDir, "reviews", "outline-v002-warning.md"), [
             "# Outline revision not adopted",
             "",
             "The complete first outline remains authoritative because the optional revision did not finish cleanly.",
             "",
             "## Reason",
-            "",
-            outlineRevisionWarning,
-          ].join("\n")
-        : [
-            "# 第二版大纲未采用",
-            "",
-            "可用的第一版大纲继续生效；可选修订没有完整结束，系统没有用残缺输出覆盖它。",
-            "",
-            "## 原因",
             "",
             outlineRevisionWarning,
           ].join("\n"));
@@ -334,22 +324,12 @@ async function produceShort(
       finalDraft = draftV2;
     } catch (error) {
       revisionWarning = error instanceof Error ? error.message : String(error);
-      await writeText(root, join(baseDir, "reviews", "draft-v002-warning.md"), language === "en"
-        ? [
+      await writeText(root, join(baseDir, "reviews", "draft-v002-warning.md"), [
             "# Second revision not adopted",
             "",
             "The system refused to overwrite the complete first draft with an incomplete or unparsable revision.",
             "",
             "## Reason",
-            "",
-            revisionWarning,
-          ].join("\n")
-        : [
-            "# 第二轮改稿未采用",
-            "",
-            "系统没有用不完整或解析失败的改稿覆盖完整首稿。",
-            "",
-            "## 原因",
             "",
             revisionWarning,
           ].join("\n"));
@@ -538,7 +518,7 @@ async function writeDraftArtifacts(
   baseDir: string,
   version: string,
   draft: ShortFictionBatchDraft,
-  language: ShortFictionLanguage = "zh",
+  language: ShortFictionLanguage = "ko",
 ): Promise<void> {
   const draftDir = join(baseDir, "drafts", version);
   await commitAtomicFileSet({
@@ -562,7 +542,7 @@ async function writeFinalArtifacts(
   root: string,
   baseDir: string,
   draft: ShortFictionBatchDraft,
-  language: ShortFictionLanguage = "zh",
+  language: ShortFictionLanguage = "ko",
 ): Promise<void> {
   const finalDir = join(baseDir, "final");
   const markdown = renderShortFictionDraftMarkdown(draft, language);
@@ -588,12 +568,10 @@ async function writePackageArtifacts(
   root: string,
   baseDir: string,
   salesPackage: ShortFictionSalesPackage,
-  language: ShortFictionLanguage = "zh",
+  language: ShortFictionLanguage = "ko",
 ): Promise<void> {
   const finalDir = join(baseDir, "final");
-  const headings = language === "en"
-    ? { intro: "## Synopsis", sellingPoints: "## Selling Points", coverPrompt: "## Cover Prompt" }
-    : { intro: "## 简介", sellingPoints: "## 卖点", coverPrompt: "## 封面提示词" };
+  const headings = { intro: "## Synopsis", sellingPoints: "## Selling Points", coverPrompt: "## Cover Prompt" };
   const packageMarkdown = [
     `# ${salesPackage.title}`,
     "",
@@ -1041,7 +1019,7 @@ function resolveCoverEndpoint(coverEndpoint?: string, coverBaseUrl?: string): st
 function buildCoverImagePrompt(
   salesPackage: ShortFictionSalesPackage,
   mode: CoverPromptMode,
-  language: ShortFictionLanguage = "zh",
+  language: ShortFictionLanguage = "ko",
 ): string {
   if (language === "en") {
     const base = [

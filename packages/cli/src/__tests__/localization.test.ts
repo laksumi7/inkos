@@ -1,9 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, it, expect } from "vitest";
 import {
   formatAutoWriteAlreadyComplete,
   formatAutoWriteStart,
-  formatBookCreateCreating,
   formatBookCreateCreated,
+  formatBookCreateCreating,
   formatBookCreateNextStep,
   formatDoctorHintBaseUrl,
   formatDoctorHintInvalidApiKey,
@@ -11,10 +11,7 @@ import {
   formatDoctorHintOpenAiProbeExhausted,
   formatDoctorHintQuota,
   formatDoctorHintStreamRequirement,
-  formatFanficCanonMissingError,
   formatFanficInvalidModeError,
-  formatFanficSourceDirEmptyError,
-  formatFanficSourceTooShortError,
   formatImportCanonComplete,
   formatImportCanonStart,
   formatImportChaptersComplete,
@@ -32,10 +29,10 @@ const CHINESE_CHARS = /[一-鿿]/;
 
 describe("CLI localization", () => {
   it("formats book-create summaries in both languages", () => {
-    expect(formatBookCreateCreating("zh", "山河", "xuanhuan", "tomato"))
-      .toBe('创建书籍 "山河"（xuanhuan / tomato）...');
-    expect(formatBookCreateCreated("zh", "shan-he")).toBe("已创建书籍：shan-he");
-    expect(formatBookCreateNextStep("zh", "shan-he")).toBe("下一步：inkos write next shan-he");
+    expect(formatBookCreateCreating("ko", "山河", "xuanhuan", "tomato"))
+      .toBe('책 만드는 중: "山河" (xuanhuan / tomato)...');
+    expect(formatBookCreateCreated("ko", "shan-he")).toBe("책 생성 완료: shan-he");
+    expect(formatBookCreateNextStep("ko", "shan-he")).toBe("다음 단계: inkos write next shan-he");
 
     expect(formatBookCreateCreating("en", "Harbor", "other", "other"))
       .toBe('Creating book "Harbor" (other / other)...');
@@ -44,10 +41,10 @@ describe("CLI localization", () => {
   });
 
   it("formats write-next progress and result summaries in both languages", () => {
-    expect(formatWriteNextProgress("zh", 1, 2, "shan-he"))
-      .toBe('[1/2] 为「shan-he」撰写章节...');
-    expect(formatWriteNextComplete("zh")).toBe("完成。");
-    expect(formatWriteNextResultLines("zh", {
+    expect(formatWriteNextProgress("ko", 1, 2, "shan-he"))
+      .toBe('[1/2] "shan-he" 장 집필 중...');
+    expect(formatWriteNextComplete("ko")).toBe("완료.");
+    expect(formatWriteNextResultLines("ko", {
       chapterNumber: 3,
       title: "风雪夜",
       wordCount: 3200,
@@ -56,11 +53,11 @@ describe("CLI localization", () => {
       issues: [],
       auditPassed: true,
     })).toEqual([
-      "  第3章：风雪夜",
-      "  字数：3200字",
-      "  审计：通过",
-      "  自动修正：已执行（已修复关键问题）",
-      "  状态：ready-for-review",
+      "  3장: 风雪夜",
+      "  분량: 3200자",
+      "  감수: 통과",
+      "  자동 수정: 실행됨 (치명적 문제 해결됨)",
+      "  상태: ready-for-review",
     ]);
 
     expect(formatWriteNextProgress("en", 2, 3, "harbor"))
@@ -85,10 +82,10 @@ describe("CLI localization", () => {
   });
 
   it("formats auto-write banners in both languages", () => {
-    expect(formatAutoWriteStart("zh", "shan-he", 3, 10))
-      .toBe("自动写作「shan-he」：从第3章连续写到第10章...");
-    expect(formatAutoWriteAlreadyComplete("zh", "shan-he", 12, 10))
-      .toBe("「shan-he」已写到第12章（目标第10章），无需继续。");
+    expect(formatAutoWriteStart("ko", "shan-he", 3, 10))
+      .toBe('[shan-he] 자동 집필: 3장부터 10장까지 연속 작성 중...');
+    expect(formatAutoWriteAlreadyComplete("ko", "shan-he", 12, 10))
+      .toBe('[shan-he] 12장까지 작성됨 (목표 10장). 계속할 필요 없습니다.');
 
     expect(formatAutoWriteStart("en", "harbor", 3, 10))
       .toBe('Auto-writing "harbor": chapter 3 through chapter 10...');
@@ -97,21 +94,21 @@ describe("CLI localization", () => {
   });
 
   it("formats import summaries with language-specific units and action hints", () => {
-    expect(formatImportChaptersDiscovery("zh", 12, "shan-he"))
-      .toBe('发现 12 章，准备导入到「shan-he」。');
-    expect(formatImportChaptersResume("zh", 5)).toBe("从第 5 章继续导入。");
-    expect(formatImportChaptersComplete("zh", {
+    expect(formatImportChaptersDiscovery("ko", 12, "shan-he"))
+      .toBe('12개의 장을 발견했습니다. "shan-he"(으)로 가져옵니다.');
+    expect(formatImportChaptersResume("ko", 5)).toBe("5장부터 이어서 가져옵니다.");
+    expect(formatImportChaptersComplete("ko", {
       importedCount: 8,
       totalWords: 45678,
       nextChapter: 13,
       continueBookId: "shan-he",
     })).toEqual([
-      "导入完成：",
-      "  已导入章节：8",
-      "  总长度：45678字",
-      "  下一章编号：13",
+      "가져오기 완료:",
+      "  가져온 장: 8",
+      "  총 분량: 45678자",
+      "  다음 장 번호: 13",
       "",
-      '运行 "inkos write next shan-he" 继续写作。',
+      '"inkos write next shan-he"으로 계속 집필하세요.',
     ]);
 
     expect(formatImportChaptersDiscovery("en", 10, "harbor"))
@@ -133,11 +130,11 @@ describe("CLI localization", () => {
   });
 
   it("formats import-canon prompts in both languages", () => {
-    expect(formatImportCanonStart("zh", "parent-book", "target-book"))
-      .toBe('把 "parent-book" 的正典导入到 "target-book"...');
-    expect(formatImportCanonComplete("zh")).toEqual([
-      "正典已导入：story/parent_canon.md",
-      "Writer 和 auditor 会在番外模式下自动识别这个文件。",
+    expect(formatImportCanonStart("ko", "parent-book", "target-book"))
+      .toBe('"parent-book"의 정전(캐논)을 "target-book"로 가져오는 중...');
+    expect(formatImportCanonComplete("ko")).toEqual([
+      "정전 가져오기 완료: story/parent_canon.md",
+      "writer와 auditor가 외전 모드에서 이 파일을 자동 인식합니다.",
     ]);
 
     expect(formatImportCanonStart("en", "parent-book", "target-book"))
@@ -151,56 +148,56 @@ describe("CLI localization", () => {
 
 describe("resolveCliLanguage environment fallback", () => {
   it("prefers the explicit language over any environment variable", () => {
-    expect(resolveCliLanguage("en", { INKOS_LOCALE: "zh_CN" })).toBe("en");
-    expect(resolveCliLanguage("zh", { INKOS_LOCALE: "en", LANG: "en_US.UTF-8" })).toBe("zh");
+    expect(resolveCliLanguage("en", { INKOS_LOCALE: "ko_KR" })).toBe("en");
+    expect(resolveCliLanguage("ko", { INKOS_LOCALE: "en", LANG: "en_US.UTF-8" })).toBe("ko");
   });
 
   it("reads INKOS_LOCALE before the system locale variables", () => {
-    expect(resolveCliLanguage(undefined, { INKOS_LOCALE: "en", LANG: "zh_CN.UTF-8" })).toBe("en");
-    expect(resolveCliLanguage(undefined, { INKOS_LOCALE: "zh-CN", LC_ALL: "en_US.UTF-8" })).toBe("zh");
+    expect(resolveCliLanguage(undefined, { INKOS_LOCALE: "en", LANG: "ko_KR.UTF-8" })).toBe("en");
+    expect(resolveCliLanguage(undefined, { INKOS_LOCALE: "ko-KR", LC_ALL: "en_US.UTF-8" })).toBe("ko");
   });
 
   it("falls back to LC_ALL, then LC_MESSAGES, then LANG", () => {
     expect(resolveCliLanguage(undefined, { LC_ALL: "en_US.UTF-8" })).toBe("en");
     expect(resolveCliLanguage(undefined, { LC_MESSAGES: "en_GB.UTF-8" })).toBe("en");
     expect(resolveCliLanguage(undefined, { LANG: "en_US.UTF-8" })).toBe("en");
-    expect(resolveCliLanguage(undefined, { LANG: "zh_CN.UTF-8" })).toBe("zh");
+    expect(resolveCliLanguage(undefined, { LANG: "ko_KR.UTF-8" })).toBe("ko");
   });
 
   it("lets an unrecognized explicit language fall through to the environment", () => {
     expect(resolveCliLanguage("fr", { LANG: "en_US.UTF-8" })).toBe("en");
   });
 
-  it("defaults to zh when nothing is set or the locale is unrecognized", () => {
-    expect(resolveCliLanguage(undefined, {})).toBe("zh");
-    expect(resolveCliLanguage(undefined, { LANG: "C" })).toBe("zh");
-    expect(resolveCliLanguage("fr", {})).toBe("zh");
+  it("defaults to ko when nothing is set or the locale is unrecognized", () => {
+    expect(resolveCliLanguage(undefined, {})).toBe("ko");
+    expect(resolveCliLanguage(undefined, { LANG: "C" })).toBe("ko");
+    expect(resolveCliLanguage("fr", {})).toBe("ko");
   });
 });
 
 describe("config list-models localization", () => {
   it("formats the empty-result error in both languages", () => {
-    expect(formatListModelsEmpty("zh", "deepseek"))
-      .toBe("deepseek 没有可用模型（可能需要 --api-key 和 --base-url）");
+    expect(formatListModelsEmpty("ko", "deepseek"))
+      .toBe("deepseek: 사용 가능한 모델이 없습니다 (--api-key, --base-url 필요할 수 있음)");
     expect(formatListModelsEmpty("en", "deepseek"))
       .toBe("No models available for deepseek (you may need --api-key and --base-url)");
   });
 
   it("formats the model-count header in both languages", () => {
-    expect(formatListModelsHeader("zh", "deepseek", 3)).toBe("deepseek：3 个模型");
+    expect(formatListModelsHeader("ko", "deepseek", 3)).toBe("deepseek: 모델 3개");
     expect(formatListModelsHeader("en", "deepseek", 3)).toBe("deepseek: 3 model(s)");
   });
 });
 
 describe("doctor hint localization", () => {
-  it("keeps the original Chinese hints for zh", () => {
-    expect(formatDoctorHintQuota("zh"))
-      .toBe("检查 API Key 是否正确、模型是否可用，以及账号余额或配额是否足够。");
-    expect(formatDoctorHintBaseUrl("zh")).toContain("INKOS_LLM_BASE_URL");
-    expect(formatDoctorHintStreamRequirement("zh")).toContain("stream");
-    expect(formatDoctorHintModelName("zh")).toContain("INKOS_LLM_MODEL");
-    expect(formatDoctorHintInvalidApiKey("zh")).toContain("INKOS_LLM_API_KEY");
-    expect(formatDoctorHintOpenAiProbeExhausted("zh")).toContain("chat/responses");
+  it("keeps Korean hints for ko", () => {
+    expect(formatDoctorHintQuota("ko"))
+      .toBe("API Key가 올바른지, 모델을 사용할 수 있는지, 계정 잔액/쿼터가 충분한지 확인하세요.");
+    expect(formatDoctorHintBaseUrl("ko")).toContain("INKOS_LLM_BASE_URL");
+    expect(formatDoctorHintStreamRequirement("ko")).toContain("stream");
+    expect(formatDoctorHintModelName("ko")).toContain("INKOS_LLM_MODEL");
+    expect(formatDoctorHintInvalidApiKey("ko")).toContain("INKOS_LLM_API_KEY");
+    expect(formatDoctorHintOpenAiProbeExhausted("ko")).toContain("chat/responses");
   });
 
   it("emits pure English hints for en", () => {
@@ -226,18 +223,5 @@ describe("fanfic error localization", () => {
   it("builds bilingual error messages", () => {
     const invalidMode = formatFanficInvalidModeError("xx");
     expect(invalidMode).toContain('Invalid fanfic mode: "xx"');
-    expect(invalidMode).toContain("无效的同人模式");
-
-    const tooShort = formatFanficSourceTooShortError(42);
-    expect(tooShort).toContain("Source material too short (42 chars)");
-    expect(tooShort).toContain("仅 42 字符");
-
-    const missingCanon = formatFanficCanonMissingError();
-    expect(missingCanon).toContain("inkos fanfic init");
-    expect(missingCanon).toContain("同人正典");
-
-    const emptyDir = formatFanficSourceDirEmptyError("/tmp/source");
-    expect(emptyDir).toContain("No .txt or .md files found in /tmp/source");
-    expect(emptyDir).toContain("目录 /tmp/source 中没有 .txt 或 .md 文件");
   });
 });

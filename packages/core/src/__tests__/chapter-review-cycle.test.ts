@@ -9,7 +9,7 @@ const LENGTH_SPEC: LengthSpec = {
   softMax: 250,
   hardMin: 160,
   hardMax: 280,
-  countingMode: "zh_chars",
+  countingMode: "ko_chars",
 };
 
 const ZERO_USAGE: { promptTokens: number; completionTokens: number; totalTokens: number } = {

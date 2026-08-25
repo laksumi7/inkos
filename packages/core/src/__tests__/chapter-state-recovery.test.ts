@@ -118,13 +118,13 @@ describe("chapter-state-recovery", () => {
       oldState: "old state",
       oldHooks: "old hooks",
       originalValidation: createValidationResult(),
-      language: "zh",
+      language: "ko",
       logWarn,
       logger: { warn } as never,
     });
 
     expect(result.kind).toBe("recovered");
-    expect(capturedFeedback).toContain("上一次状态结算未通过校验");
+    expect(capturedFeedback).toContain("The previous settlement failed validation");
     expect(capturedFeedback).toContain("铜牌位置与正文矛盾");
     expect(writer.settleChapterState).toHaveBeenCalledWith(expect.objectContaining({
       allowReapply: true,
@@ -159,7 +159,7 @@ describe("chapter-state-recovery", () => {
       originalValidation: createValidationResult({
         warnings: [validatorWarning],
       }),
-      language: "zh",
+      language: "ko",
       logWarn: vi.fn(),
       logger: { warn: vi.fn() } as never,
     });
@@ -170,7 +170,7 @@ describe("chapter-state-recovery", () => {
         expect.objectContaining({
           category: "state-validation",
           description: "挂坠状态仍与正文冲突",
-          suggestion: "请先基于已保存正文修复本章 state，再继续后续章节。",
+          suggestion: "Repair chapter state from the persisted body before continuing.",
         }),
       ]);
     }
@@ -208,7 +208,7 @@ describe("chapter-state-recovery", () => {
       severity: "warning",
       category: "state-validation",
       description: "状态结算重试后仍未通过校验。",
-      suggestion: "请先基于已保存正文修复本章 state，再继续后续章节。",
+      suggestion: "Repair chapter state from the persisted body before continuing.",
     }];
     const note = buildStateDegradedReviewNote("audit-failed", issues);
 

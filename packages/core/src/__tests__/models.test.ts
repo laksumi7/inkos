@@ -738,12 +738,12 @@ describe("Length governance schemas", () => {
       softMax: 2500,
       hardMin: 1600,
       hardMax: 2800,
-      countingMode: "zh_chars",
+      countingMode: "ko_chars",
     });
 
     expect(result.target).toBe(2200);
     expect(result.softMin).toBe(1900);
-    expect(result.countingMode).toBe("zh_chars");
+    expect(result.countingMode).toBe("ko_chars");
   });
 
   it("accepts telemetry for a chapter length pass", () => {
@@ -770,7 +770,7 @@ describe("Length governance schemas", () => {
       chapter: 12,
       target: 2200,
       actual: 3100,
-      countingMode: "zh_chars",
+      countingMode: "ko_chars",
       reason: "chapter exceeded the hard max after one normalization pass",
     });
 

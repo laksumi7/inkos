@@ -10,11 +10,11 @@ describe("short-fiction writer craft prompt", () => {
   });
 
   it("tells the writer to play out the climax as a scene, not summarize it (B3)", () => {
-    expect(prompt).toContain("高潮即场景");
-    expect(prompt).toContain("不要梗概"); // already-present discipline still holds
+    expect(prompt).toContain("The climax is a scene, not a recap");
+    expect(prompt).toContain("never compressed into one line"); // already-present discipline still holds
   });
 
   it("restrains simile over-reliance (B2)", () => {
-    expect(prompt).toContain("明喻节制");
+    expect(prompt).toContain("Simile restraint");
   });
 });

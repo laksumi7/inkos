@@ -610,7 +610,7 @@ export function buildAgentSystemPrompt(
   sessionKind: SessionKind = bookId ? "book" : "chat",
   options: AgentSystemPromptOptions = {},
 ): string {
-  const isZh = language === "zh";
+  const isZh = language === "ko";
   const withSkills = (prompt: string) => appendSkillGuidance(
     prompt,
     isZh,

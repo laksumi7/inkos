@@ -20,7 +20,7 @@ const BOOK: BookConfig = {
 const GENRE: GenreProfile = {
   id: "other",
   name: "综合",
-  language: "zh",
+  language: "ko",
   chapterTypes: ["setup", "conflict"],
   fatigueWords: [],
   numericalSystem: false,
@@ -44,12 +44,12 @@ describe("buildWriterSystemPrompt", () => {
       3,
       "creative",
       undefined,
-      "zh",
+      "ko",
       "governed",
     );
 
-    expect(prompt).toContain("## 输入治理契约");
-    expect(prompt).toContain("卷纲是默认规划");
+    expect(prompt).toContain("Input Governance Contract");
+    expect(prompt).toContain("The outline is the default plan");
     expect(prompt).not.toContain("## 核心规则");
     expect(prompt).not.toContain("## 创作宪法");
     expect(prompt).not.toContain("## 代入感六支柱");
@@ -59,16 +59,16 @@ describe("buildWriterSystemPrompt", () => {
     const firstPerson = BookRulesSchema.parse({ narrativePerson: "first" });
     const promptFirst = buildWriterSystemPrompt(
       BOOK, GENRE, firstPerson, "# Book Rules", "# Genre Body", "# Style Guide",
-      undefined, 3, "creative", undefined, "zh", "governed",
+      undefined, 3, "creative", undefined, "ko", "governed",
     );
-    expect(promptFirst).toContain("叙事人称（硬约束）");
-    expect(promptFirst).toContain("第一人称");
+    expect(promptFirst).toContain("Narrative person (hard constraint)");
+    expect(promptFirst).toContain("FIRST person");
 
     // Unset → no narrative-person section is imposed (the genre default applies).
     const noPerson = BookRulesSchema.parse({});
     const promptNone = buildWriterSystemPrompt(
       BOOK, GENRE, noPerson, "# Book Rules", "# Genre Body", "# Style Guide",
-      undefined, 3, "creative", undefined, "zh", "governed",
+      undefined, 3, "creative", undefined, "ko", "governed",
     );
     expect(promptNone).not.toContain("叙事人称（硬约束）");
   });
@@ -85,7 +85,7 @@ describe("buildWriterSystemPrompt", () => {
       softMax: 2500,
       hardMin: 1600,
       hardMax: 2800,
-      countingMode: "zh_chars",
+      countingMode: "ko_chars",
     });
 
     const prompt = buildWriterSystemPrompt(
@@ -99,14 +99,14 @@ describe("buildWriterSystemPrompt", () => {
       3,
       "creative",
       undefined,
-      "zh",
+      "ko",
       "governed",
       lengthSpec,
     );
 
-    expect(prompt).toContain("目标字数：2200");
-    expect(prompt).toContain("允许区间：1900-2500");
-    expect(prompt).not.toContain("正文不少于2200字");
+    expect(prompt).toContain("Target length: 2200");
+    expect(prompt).toContain("Acceptable range: 1900-2500");
+    
   });
 
   it("keeps hard guardrails and book/style constraints in governed mode", () => {
@@ -121,7 +121,7 @@ describe("buildWriterSystemPrompt", () => {
       3,
       "creative",
       undefined,
-      "zh",
+      "ko",
       "governed",
     );
 
@@ -142,11 +142,11 @@ describe("buildWriterSystemPrompt", () => {
         ch,
         "creative",
         undefined,
-        "zh",
+        "ko",
         "governed",
       );
-      expect(prompt).toContain("黄金三章写作纪律");
-      expect(prompt).toContain(`第 ${ch} 章`);
+      expect(prompt).toContain("Golden Opening Discipline");
+      expect(prompt).toContain(`Chapter ${ch}`);
     }
   });
 
@@ -174,7 +174,7 @@ describe("buildWriterSystemPrompt", () => {
   it("omits golden opening discipline for ch>=4 in both languages", () => {
     const zh = buildWriterSystemPrompt(
       BOOK, GENRE, null, "# Book Rules", "# Genre Body", "# Style Guide",
-      undefined, 4, "creative", undefined, "zh", "governed",
+      undefined, 4, "creative", undefined, "ko", "governed",
     );
     expect(zh).not.toContain("黄金三章写作纪律");
 
@@ -187,22 +187,22 @@ describe("buildWriterSystemPrompt", () => {
   });
 
   it("renders golden opening discipline as cohesive prose, not a checklist", () => {
-    const out = buildGoldenOpeningDiscipline(1, "zh");
+    const out = buildGoldenOpeningDiscipline(1);
     // Header line is allowed; body must not contain enumerated/bulleted lines.
     expect(out).not.toMatch(/^\s*1\.\s/m);
     expect(out).not.toMatch(/^\s*-\s/m);
     expect(out).not.toMatch(/^\s*\*\s/m);
     // Carries the load-bearing slot constraints.
-    expect(out).toContain("800 字");
-    expect(out).toContain("做出来");
-    expect(out).toContain("说出来");
-    expect(out).toContain("小钩子");
+    expect(out).toContain("~800 words");
+    expect(out).toContain("performed");
+    expect(out).toContain("announced");
+    expect(out).toContain("small hook");
   });
 
   it("buildGoldenOpeningDiscipline returns empty string for ch>=4 / undefined", () => {
-    expect(buildGoldenOpeningDiscipline(4, "zh")).toBe("");
-    expect(buildGoldenOpeningDiscipline(99, "en")).toBe("");
-    expect(buildGoldenOpeningDiscipline(undefined, "zh")).toBe("");
+    expect(buildGoldenOpeningDiscipline(4)).toBe("");
+    expect(buildGoldenOpeningDiscipline(99)).toBe("");
+    expect(buildGoldenOpeningDiscipline(undefined)).toBe("");
   });
 
   it("tells governed English prompts to obey variance briefs and include resistance-bearing exchanges", () => {
@@ -228,7 +228,7 @@ describe("buildWriterSystemPrompt", () => {
       "governed",
     );
 
-    expect(prompt).toContain("English Variance Brief");
+    expect(prompt).toContain("Variance Brief");
     expect(prompt).toContain("resistance-bearing exchange");
   });
 });

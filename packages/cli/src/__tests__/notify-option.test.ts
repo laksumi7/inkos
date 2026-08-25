@@ -68,7 +68,7 @@ describe("--notify command option", () => {
     vi.clearAllMocks();
     loadBookConfigMock.mockResolvedValue({
       title: "示例书",
-      language: "zh",
+      language: "ko",
       writing: {},
     });
     loadConfigMock.mockResolvedValue({
@@ -109,9 +109,9 @@ describe("--notify command option", () => {
       expect(dispatchNotificationMock).toHaveBeenCalledTimes(1);
       const [channels, message] = dispatchNotificationMock.mock.calls[0]!;
       expect(channels).toBe(notifyChannels);
-      expect(message.title).toBe("✅ 写作完成《示例书》");
-      expect(message.body).toContain("本次完成 2 章（第4章到第5章）");
-      expect(message.body).toContain("第4章 第4章 | 3000字 | 审计通过");
+      expect(message.title).toBe("✅ 집필 완료:示例书");
+      expect(message.body).toContain("이번에 2장 완료 (4장 ~ 5장)");
+      expect(message.body).toContain("4장 第4章 | 3000字 | 감수 통과");
     });
 
     it("does not send a batch summary without --notify", async () => {
@@ -135,7 +135,7 @@ describe("--notify command option", () => {
 
       expect(dispatchNotificationMock).toHaveBeenCalledTimes(1);
       const [, message] = dispatchNotificationMock.mock.calls[0]!;
-      expect(message.title).toBe("❌ 写作失败《示例书》");
+      expect(message.title).toBe("❌ 집필 실패:示例书");
       expect(message.body).toContain("LLM exploded");
       expect(exitSpy).toHaveBeenCalledWith(1);
     });
@@ -164,7 +164,7 @@ describe("--notify command option", () => {
       // Failure happened before the book config was loaded: helper loads the
       // project config itself and falls back to zh with no book name.
       expect(channels).toBe(notifyChannels);
-      expect(message.title).toBe("❌ 重写失败");
+      expect(message.title).toBe("❌ 재작성 실패");
       expect(message.body).toContain("Usage: inkos write rewrite");
       expect(exitSpy).toHaveBeenCalledWith(1);
     });
@@ -185,8 +185,8 @@ describe("--notify command option", () => {
       expect(dispatchNotificationMock).toHaveBeenCalledTimes(1);
       const [channels, message] = dispatchNotificationMock.mock.calls[0]!;
       expect(channels).toBe(notifyChannels);
-      expect(message.title).toBe("✅ 审计完成《示例书》");
-      expect(message.body).toBe("第4章审计通过（0 个问题）\n整体一致");
+      expect(message.title).toBe("✅ 감수 완료:示例书");
+      expect(message.body).toBe("4장 감수 통과 (문제 0건)\n整体一致");
       expect(exitSpy).not.toHaveBeenCalled();
     });
 
@@ -247,7 +247,7 @@ describe("--notify command option", () => {
       await auditCommand.parseAsync(["node", "audit", "demo-book", "--notify"], { from: "node" });
 
       const [, message] = dispatchNotificationMock.mock.calls[0]!;
-      expect(message.title).toBe("❌ 审计失败《示例书》");
+      expect(message.title).toBe("❌ 감수 실패:示例书");
       expect(message.body).toContain("no chapters");
       expect(exitSpy).toHaveBeenCalledWith(1);
     });
@@ -268,8 +268,8 @@ describe("--notify command option", () => {
 
       expect(dispatchNotificationMock).toHaveBeenCalledTimes(1);
       const [, message] = dispatchNotificationMock.mock.calls[0]!;
-      expect(message.title).toBe("✅ 修订完成《示例书》");
-      expect(message.body).toBe("第3章已修订 | 3200字 | 修复 2 个问题");
+      expect(message.title).toBe("✅ 수정 완료:示例书");
+      expect(message.body).toBe("3장 수정 완료 | 3200字 | 문제 2건 해결");
     });
 
     it("reports a kept original draft with the skip reason", async () => {
@@ -286,8 +286,8 @@ describe("--notify command option", () => {
       await reviseCommand.parseAsync(["node", "revise", "demo-book", "3", "--notify"], { from: "node" });
 
       const [, message] = dispatchNotificationMock.mock.calls[0]!;
-      expect(message.title).toBe("✅ 修订完成《示例书》");
-      expect(message.body).toBe("第3章保留原稿：无阻断问题");
+      expect(message.title).toBe("✅ 수정 완료:示例书");
+      expect(message.body).toBe("3장 원고 유지: 无阻断问题");
     });
 
     it("sends a failure notification when the revision fails", async () => {
@@ -297,7 +297,7 @@ describe("--notify command option", () => {
       await reviseCommand.parseAsync(["node", "revise", "demo-book", "3", "--notify"], { from: "node" });
 
       const [, message] = dispatchNotificationMock.mock.calls[0]!;
-      expect(message.title).toBe("❌ 修订失败《示例书》");
+      expect(message.title).toBe("❌ 수정 실패:示例书");
       expect(message.body).toContain("revision blew up");
       expect(exitSpy).toHaveBeenCalledWith(1);
     });
@@ -315,8 +315,8 @@ describe("--notify command option", () => {
       expect(writeNextChapterMock).toHaveBeenCalledTimes(3);
       expect(dispatchNotificationMock).toHaveBeenCalledTimes(1);
       const [, message] = dispatchNotificationMock.mock.calls[0]!;
-      expect(message.title).toBe("✅ 自动连写完成《示例书》");
-      expect(message.body).toContain("本次完成 3 章（第1章到第3章）");
+      expect(message.title).toBe("✅ 자동 연속 집필 완료:示例书");
+      expect(message.body).toContain("이번에 3장 완료 (1장 ~ 3장)");
     });
 
     it("skips the success notification for a single-chapter run (pipeline already notified per chapter)", async () => {
@@ -340,7 +340,7 @@ describe("--notify command option", () => {
 
       expect(dispatchNotificationMock).toHaveBeenCalledTimes(1);
       const [, message] = dispatchNotificationMock.mock.calls[0]!;
-      expect(message.title).toBe("❌ 自动连写失败《示例书》");
+      expect(message.title).toBe("❌ 자동 연속 집필 실패:示例书");
       expect(message.body).toContain("Chapter 2 failed");
       expect(exitSpy).toHaveBeenCalledWith(1);
     });

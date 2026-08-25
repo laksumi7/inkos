@@ -96,13 +96,13 @@ describe("translation ingestion", () => {
 
     const created = await createTranslationProjectFromFile(root, {
       filePath: "inputs/source.md",
-      sourceLanguage: "zh",
+      sourceLanguage: "ko",
       targetLanguage: "en",
       segmentMaxChars: 18,
     });
 
     expect(created.manifest.source.kind).toBe("markdown");
-    expect(created.manifest.sourceLanguage).toBe("zh");
+    expect(created.manifest.sourceLanguage).toBe("ko");
     expect(created.manifest.targetLanguage).toBe("en");
     expect(created.manifest.chapters).toHaveLength(2);
     expect(created.manifest.chapters[0]?.segmentCount).toBeGreaterThanOrEqual(2);
@@ -130,7 +130,7 @@ describe("translation ingestion", () => {
 
     const created = await createTranslationProjectFromFile(root, {
       filePath: "inputs/source.txt",
-      sourceLanguage: "zh",
+      sourceLanguage: "ko",
       targetLanguage: "ko",
     });
 
@@ -150,7 +150,7 @@ describe("translation ingestion", () => {
     const created = await createTranslationProjectFromFile(root, {
       filePath: "inputs/scan.pdf",
       sourceLanguage: "ja",
-      targetLanguage: "zh",
+      targetLanguage: "ko",
     });
 
     expect(created.manifest.source.kind).toBe("pdf");
@@ -164,7 +164,7 @@ describe("translation ingestion", () => {
     const created = await createTranslationProjectFromFile(root, {
       filePath: "inputs/book.epub",
       sourceLanguage: "en",
-      targetLanguage: "zh",
+      targetLanguage: "ko",
     });
 
     expect(created.manifest.title).toBe("星门译本");

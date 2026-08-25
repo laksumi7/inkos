@@ -50,7 +50,7 @@ async function setupBook(params: {
   await mkdir(join(bookDir, "chapters"), { recursive: true });
   await writeFile(
     join(bookDir, "book.json"),
-    JSON.stringify({ id: params.bookId, title: params.bookId, language: "zh" }),
+    JSON.stringify({ id: params.bookId, title: params.bookId, language: "ko" }),
     "utf-8",
   );
   for (const chapter of params.chapters) {
@@ -113,7 +113,7 @@ describe("inkos chapter sync", () => {
 
     expect(logErrorMock).not.toHaveBeenCalled();
     const printed = logMock.mock.calls.map((call) => call[0] as string).join("\n");
-    expect(printed).toContain("无需修正");
+    expect(printed).toContain("수정이 필요 없습니다");
   });
 });
 

@@ -174,7 +174,7 @@ describe("ArchitectAgent", () => {
       status: "active",
       targetChapters: 60,
       chapterWordCount: 2200,
-      language: "zh",
+      language: "ko",
       createdAt: "2026-04-03T00:00:00.000Z",
       updatedAt: "2026-04-03T00:00:00.000Z",
     };
@@ -209,7 +209,7 @@ describe("ArchitectAgent", () => {
     );
 
     const messages = chat.mock.calls[0]?.[0] as Array<{ role: string; content: string }>;
-    expect(messages[0]?.content).toContain("上一轮审核反馈");
+    expect(messages[0]?.content).toContain("Previous Review Feedback");
     expect(messages[0]?.content).toContain("请把核心冲突收紧");
     expect(messages[0]?.content).toContain("明确新空间不是旧案重演");
   });
@@ -239,7 +239,7 @@ describe("ArchitectAgent", () => {
       status: "active",
       targetChapters: 60,
       chapterWordCount: 2200,
-      language: "zh",
+      language: "ko",
       createdAt: "2026-04-03T00:00:00.000Z",
       updatedAt: "2026-04-03T00:00:00.000Z",
     };
@@ -275,7 +275,7 @@ describe("ArchitectAgent", () => {
     );
 
     const messages = chat.mock.calls[0]?.[0] as Array<{ role: string; content: string }>;
-    expect(messages[0]?.content).toContain("上一轮审核反馈");
+    expect(messages[0]?.content).toContain("Previous Review Feedback");
     expect(messages[0]?.content).toContain("请明确分岔点");
     expect(messages[0]?.content).toContain("原创冲突替代原作重走");
   });
@@ -305,7 +305,7 @@ describe("ArchitectAgent", () => {
       status: "active",
       targetChapters: 50,
       chapterWordCount: 2200,
-      language: "zh",
+      language: "ko",
       createdAt: "2026-03-24T00:00:00.000Z",
       updatedAt: "2026-03-24T00:00:00.000Z",
     };
@@ -344,7 +344,7 @@ describe("ArchitectAgent", () => {
     // pays_off_in_arc, core_hook, half_life (empty when not specified), and
     // promoted (computed at architect time). This hook has no promotion rule
     // firing (core=否, no depends_on, in-volume payoff) so 升级=否.
-    expect(result.pendingHooks).toContain("| H01 | 1 | 主线 | 未开启 | 0 | 10章 | 中程 | 无 |  | 否 |  | 否 | 主线核心钩子 |");
+    expect(result.pendingHooks).toContain("| H01 | 1 | 主线 | 未开启 | 0 | 10章 | 중반 | none |  | 否 |  | 否 | 主线核心钩子 |");
     expect(result.pendingHooks).not.toContain("如果你愿意");
     expect(result.pendingHooks).not.toContain("前10章逐章细纲");
   });
@@ -374,7 +374,7 @@ describe("ArchitectAgent", () => {
       status: "active",
       targetChapters: 80,
       chapterWordCount: 2000,
-      language: "zh",
+      language: "ko",
       createdAt: "2026-03-25T00:00:00.000Z",
       updatedAt: "2026-03-25T00:00:00.000Z",
     };
@@ -406,7 +406,7 @@ describe("ArchitectAgent", () => {
 
     const result = await agent.generateFoundation(book);
 
-    expect(result.pendingHooks).toContain("| H13 | 22 | 舆情操盘 | 待推进 | 0 | 51-60章 | 中程 | 无 |  | 否 |  | 否 | 庄蔓出场后逐步揭露（初始线索：一家自媒体公司在多个旧案节点同步接单） |");
+    expect(result.pendingHooks).toContain("| H13 | 22 | 舆情操盘 | 待推进 | 0 | 51-60章 | 중반 | none |  | 否 |  | 否 | 庄蔓出场后逐步揭露（初始线索：一家自媒体公司在多个旧案节点同步接单） |");
   });
 
   it("keeps chapter-zero seed hooks dormant even when the model labels them open", async () => {
@@ -434,7 +434,7 @@ describe("ArchitectAgent", () => {
       status: "active",
       targetChapters: 80,
       chapterWordCount: 2000,
-      language: "zh",
+      language: "ko",
       createdAt: "2026-03-25T00:00:00.000Z",
       updatedAt: "2026-03-25T00:00:00.000Z",
     };
@@ -465,14 +465,14 @@ describe("ArchitectAgent", () => {
           "=== SECTION: pending_hooks ===",
           "| hook_id | 起始章节 | 类型 | 状态 | 最近推进 | 预期回收 | 回收节奏 | 上游依赖 | 回收卷 | 核心 | 半衰期 | 备注 |",
           "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
-          "| H00 | 0 | 初始状态 | open | 0 | 终局揭开站台旧案 | 慢烧 | 无 | 终卷 | false |  | 站台广播会在无人时自动报出失踪者名字 |",
+          "| H00 | 0 | 初始状态 | open | 0 | 终局揭开站台旧案 | 장기 | none | 终卷 | false |  | 站台广播会在无人时自动报出失踪者名字 |",
         ].join("\n"),
         usage: ZERO_USAGE,
       });
 
     const result = await agent.generateFoundation(book);
 
-    expect(result.pendingHooks).toContain("| H00 | 0 | 初始状态 | 暂缓 | 0 | 终局揭开站台旧案 | 慢烧 | 无 | 终卷 | 否 |  | 否 | 站台广播会在无人时自动报出失踪者名字 |");
+    expect(result.pendingHooks).toContain("| H00 | 0 | 初始状态 | 暂缓 | 0 | 终局揭开站台旧案 | 종반 | none | 终卷 | 否 |  | 否 | 站台广播会在无人时自动报出失踪者名字 |");
   });
 
   it("accepts section labels with spacing and punctuation drift from non-strict models", async () => {
@@ -500,7 +500,7 @@ describe("ArchitectAgent", () => {
       status: "active",
       targetChapters: 20,
       chapterWordCount: 2200,
-      language: "zh",
+      language: "ko",
       createdAt: "2026-04-01T00:00:00.000Z",
       updatedAt: "2026-04-01T00:00:00.000Z",
     };
@@ -536,7 +536,7 @@ describe("ArchitectAgent", () => {
     expect(result.volumeOutline).toBe("# 卷纲");
     expect(result.bookRules).toContain("version: \"1.0\"");
     expect(result.currentState).toBe("# 当前状态");
-    expect(result.pendingHooks).toContain("| H01 | 1 | mystery | 暂缓 | 0 | 10章 | 中程 | 无 |  | 否 |  | 否 | 初始钩子 |");
+    expect(result.pendingHooks).toContain("| H01 | 1 | mystery | 暂缓 | 0 | 10章 | 중반 | none |  | 否 |  | 否 | 初始钩子 |");
   });
 
   it("throws when a required foundation section is missing", async () => {
@@ -564,7 +564,7 @@ describe("ArchitectAgent", () => {
       status: "active",
       targetChapters: 20,
       chapterWordCount: 2200,
-      language: "zh",
+      language: "ko",
       createdAt: "2026-03-29T00:00:00.000Z",
       updatedAt: "2026-03-29T00:00:00.000Z",
     };
@@ -615,7 +615,7 @@ describe("ArchitectAgent", () => {
       status: "active",
       targetChapters: 20,
       chapterWordCount: 2200,
-      language: "zh",
+      language: "ko",
       createdAt: "2026-03-29T00:00:00.000Z",
       updatedAt: "2026-03-29T00:00:00.000Z",
     };
@@ -677,7 +677,7 @@ describe("ArchitectAgent", () => {
       status: "active",
       targetChapters: 20,
       chapterWordCount: 2200,
-      language: "zh",
+      language: "ko",
       createdAt: "2026-03-29T00:00:00.000Z",
       updatedAt: "2026-03-29T00:00:00.000Z",
     };
@@ -739,7 +739,7 @@ describe("ArchitectAgent", () => {
       status: "active",
       targetChapters: 20,
       chapterWordCount: 2200,
-      language: "zh",
+      language: "ko",
       createdAt: "2026-03-29T00:00:00.000Z",
       updatedAt: "2026-03-29T00:00:00.000Z",
     };
@@ -801,7 +801,7 @@ describe("ArchitectAgent", () => {
     status: "active",
     targetChapters: 50,
     chapterWordCount: 3000,
-    language: "zh",
+    language: "ko",
     createdAt: "2026-04-19T00:00:00.000Z",
     updatedAt: "2026-04-19T00:00:00.000Z",
   });
@@ -883,7 +883,7 @@ describe("ArchitectAgent", () => {
           { tier: "major", name: "林辞", content: "主角描写" },
           { tier: "minor", name: "配角A", content: "配角描写" },
         ],
-      }, false, "zh");
+      }, false, "ko");
 
       await expect(access(join(tmpDir, "story", "outline", "story_frame.md"))).resolves.not.toThrow();
       await expect(access(join(tmpDir, "story", "outline", "volume_map.md"))).resolves.not.toThrow();
@@ -912,7 +912,7 @@ describe("ArchitectAgent", () => {
         bookRules: "# Legacy Book Rules\n",
         currentState: "# Current State\n",
         pendingHooks: "| hook_id |\n",
-      }, false, "zh");
+      }, false, "ko");
 
       const storyBible = await readFile(join(tmpDir, "story", "story_bible.md"), "utf-8");
       expect(storyBible).toContain("Legacy Story Bible");

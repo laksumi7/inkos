@@ -3,7 +3,7 @@
 // authors should never see YAML frontmatter, generator scaffolding, or
 // deprecated compat-pointer prose — these helpers translate the on-disk format
 // into friendly cards and clean prose. Display labels follow the app language
-// (getAppLanguage / tr); the default stays "zh" so existing behavior and tests
+// (getAppLanguage / tr); the default stays "ko" so existing behavior and tests
 // are unchanged.
 
 import { getAppLanguage, tr } from "./app-language";

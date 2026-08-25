@@ -8,8 +8,8 @@ import {
 } from "../utils/length-metrics.js";
 
 describe("length metrics", () => {
-  it("counts Chinese chapter length using zh_chars", () => {
-    expect(countChapterLength("他抬头看天。", "zh_chars")).toBe(6);
+  it("counts Chinese chapter length using ko_chars", () => {
+    expect(countChapterLength("他抬头看天。", "ko_chars")).toBe(6);
   });
 
   it("counts English chapter length using en_words", () => {
@@ -17,7 +17,7 @@ describe("length metrics", () => {
   });
 
   it("defaults chapter length to the language-native unit", () => {
-    expect(defaultChapterLength("zh")).toBe(3000);
+    expect(defaultChapterLength("ko")).toBe(3000);
     expect(defaultChapterLength("en")).toBe(2000);
     expect(defaultChapterLength()).toBe(3000);
   });
@@ -33,11 +33,11 @@ describe("length metrics", () => {
       "陈风抬头看天。",
     ].join("\n");
 
-    expect(countChapterLength(markdownChapter, "zh_chars")).toBe("陈风抬头看天。".length);
+    expect(countChapterLength(markdownChapter, "ko_chars")).toBe("陈风抬头看天。".length);
   });
 
   it("builds a conservative length spec for Chinese chapters", () => {
-    const spec = buildLengthSpec(2200, "zh");
+    const spec = buildLengthSpec(2200, "ko");
 
     expect(spec).toEqual({
       target: 2200,
@@ -45,7 +45,7 @@ describe("length metrics", () => {
       softMax: 2500,
       hardMin: 1600,
       hardMax: 2800,
-      countingMode: "zh_chars",
+      countingMode: "ko_chars",
     });
   });
 
@@ -60,7 +60,7 @@ describe("length metrics", () => {
   });
 
   it("scales the conservative bands for smaller targets", () => {
-    const spec = buildLengthSpec(220, "zh");
+    const spec = buildLengthSpec(220, "ko");
 
     expect(spec.softMin).toBe(190);
     expect(spec.softMax).toBe(250);
@@ -69,7 +69,7 @@ describe("length metrics", () => {
   });
 
   it("detects soft and hard range drift", () => {
-    const spec = buildLengthSpec(2200, "zh");
+    const spec = buildLengthSpec(2200, "ko");
 
     expect(isOutsideSoftRange(1800, spec)).toBe(true);
     expect(isOutsideSoftRange(2200, spec)).toBe(false);

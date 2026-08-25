@@ -48,7 +48,7 @@ export async function processTuiAgentInput(params: {
   );
   const userTimestamp = Date.now();
   const currentBookId = params.activeBookId ?? params.session.activeBookId ?? null;
-  const language = config.language === "en" ? "en" : "zh";
+  const language = config.language === "en" ? "en" : "ko";
   const route = resolveTuiAgentRoute(params.input, params.session, currentBookId, language);
   const resolvedBookId = route.detachBook ? null : currentBookId;
   const initialMessages = params.session.messages
@@ -166,7 +166,7 @@ export function resolveTuiAgentRoute(
   rawInput: string,
   session: InteractionSession,
   activeBookId: string | null,
-  language: "zh" | "en" = "zh",
+  language: "ko" | "en" = "ko",
 ): TuiAgentRoute {
   const input = rawInput.trim();
   const currentKind = session.sessionKind ?? (activeBookId ? "book" : "chat");
@@ -174,7 +174,7 @@ export function resolveTuiAgentRoute(
   if (/^\/confirm$/i.test(input)) {
     const pending = session.pendingProposedAction;
     if (!pending) {
-      return localConfirmationRoute(currentKind, input, language === "en" ? "There is no pending action." : "没有待确认的动作。");
+      return localConfirmationRoute(currentKind, input, "There is no pending action.");
     }
     const requestedIntent = RequestedIntentSchema.safeParse(pending.action);
     const actionPayload = pending.actionPayload === undefined
@@ -184,9 +184,7 @@ export function resolveTuiAgentRoute(
       return localConfirmationRoute(
         currentKind,
         input,
-        language === "en"
-          ? "This pending action is no longer valid. Please propose it again."
-          : "这条待确认动作已失效，请重新提出需求。",
+        "This pending action is no longer valid. Please propose it again.",
       );
     }
     return {
@@ -207,46 +205,37 @@ export function resolveTuiAgentRoute(
       currentKind,
       input,
       session.pendingProposedAction
-        ? language === "en" ? "Pending action cancelled." : "已取消待确认动作。"
-        : language === "en" ? "There is no pending action." : "没有待确认的动作。",
+        ? "Pending action cancelled."        : "There is no pending action.",
     );
   }
 
   const newMatch = input.match(/^\/new(?:\s+([\s\S]+))?$/i);
   if (newMatch) {
-    return entryRoute("book-create", commandBody(newMatch[1], language === "en"
-      ? "I want to create a new book. Confirm the direction with me first."
-      : "我想创建一本新书，请先和我确认方向。"));
+    return entryRoute("book-create", commandBody(newMatch[1], "I want to create a new book. Confirm the direction with me first."));
   }
 
   const shortMatch = input.match(/^\/short(?:\s+([\s\S]+))?$/i);
   if (shortMatch) {
-    return entryRoute("short", commandBody(shortMatch[1], language === "en"
-      ? "I want to create an InkOS Short. Confirm the direction with me first."
-      : "我想做 InkOS Short，请先和我确认方向。"));
+    return entryRoute("short", commandBody(shortMatch[1], "I want to create an InkOS Short. Confirm the direction with me first."));
   }
 
   const coverMatch = input.match(/^\/cover(?:\s+([\s\S]+))?$/i);
   if (coverMatch) {
-    return entryRoute("short", commandBody(coverMatch[1], language === "en"
-      ? "I want to create or redo a cover. Confirm the target with me first."
-      : "我想生成或重做封面，请先和我确认目标。"));
+    return entryRoute("short", commandBody(coverMatch[1], "I want to create or redo a cover. Confirm the target with me first."));
   }
 
   const playMatch = input.match(/^\/play(?:\s+(open|guided))?(?:\s+([\s\S]+))?$/i);
   if (playMatch) {
     const playMode = playMatch[1]?.toLowerCase() as PlayMode | undefined;
     return {
-      ...entryRoute("play", commandBody(playMatch[2], language === "en"
-        ? "I want to start an interactive world. Confirm the opening with me first."
-        : "我想启动互动世界，请先和我确认开局。")),
+      ...entryRoute("play", commandBody(playMatch[2], "I want to start an interactive world. Confirm the opening with me first.")),
       ...(playMode ? { playMode } : {}),
     };
   }
 
   if (/^\/write$/i.test(input)) {
     return {
-      userMessage: language === "en" ? "Write the next chapter" : "写下一章",
+      userMessage: "Write the next chapter",
       sessionKind: activeBookId ? "book" : currentKind,
       actionSource: "slash",
       requestedIntent: "write_next",
@@ -322,8 +311,6 @@ function extractProposedAction(messages: ReadonlyArray<unknown>): PendingPropose
   return undefined;
 }
 
-function formatProposedAction(action: PendingProposedAction, language: "zh" | "en"): string {
-  return language === "en"
-    ? [action.title ?? "Confirm action", action.summary ?? "Confirm to continue.", "", action.instruction, "", "Type /confirm to continue, or /cancel to cancel."].join("\n")
-    : [action.title ?? "确认执行", action.summary ?? "确认后继续执行。", "", action.instruction, "", "输入 /confirm 继续，或 /cancel 取消。"].join("\n");
+function formatProposedAction(action: PendingProposedAction, language: "ko" | "en"): string {
+  return [action.title ?? "Confirm action", action.summary ?? "Confirm to continue.", "", action.instruction, "", "Type /confirm to continue, or /cancel to cancel."].join("\n");
 }

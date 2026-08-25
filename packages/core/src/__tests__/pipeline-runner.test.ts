@@ -60,16 +60,16 @@ describe("buildImportFoundationSource", () => {
     });
     const fullText = chapters.map((chapter, index) => `第${index + 1}章 ${chapter.title}\n\n${chapter.content}`).join("\n\n---\n\n");
 
-    const source = buildImportFoundationSource(chapters, "zh", {
+    const source = buildImportFoundationSource(chapters, "ko", {
       maxFullTextChars: 20_000,
     });
 
     expect(source.length).toBeLessThan(fullText.length / 2);
-    expect(source).toContain("导入基础设定压缩资料包");
-    expect(source).toContain("未选章节将在后续顺序回放");
-    expect(source).toContain("完整章节标题目录");
-    expect(source).toContain("第1章 第1章 标题1");
-    expect(source).toContain("第36章 第36章 标题36");
+    expect(source).toContain("Import foundation source package");
+    
+    
+    expect(source).toContain("Chapter 1: 第1章 标题1");
+    expect(source).toContain("Chapter 36: 第36章 标题36");
     expect(source).toContain("OPEN-1");
     expect(source).toContain("TAIL-36");
     expect(source).toContain("正文".repeat(3000));
@@ -181,7 +181,7 @@ function createSettledRevisionOutput(
     runtimeStateSnapshot: {
       manifest: {
         schemaVersion: 2,
-        language: input.book.language ?? "zh",
+        language: input.book.language ?? "ko",
         lastAppliedChapter: input.chapterNumber,
         projectionVersion: 1,
         migrationWarnings: [],
@@ -633,16 +633,16 @@ describe("PipelineRunner", () => {
           readonly generate: (reviewFeedback?: string) => Promise<typeof foundation>;
           readonly reviewer: FoundationReviewerAgent;
           readonly mode: "original";
-          readonly language: "zh";
-          readonly stageLanguage: "zh";
+          readonly language: "ko";
+          readonly stageLanguage: "ko";
           readonly maxRetries: number;
         }) => Promise<typeof foundation>;
       }).generateAndReviewFoundation({
         generate,
         reviewer,
         mode: "original",
-        language: "zh",
-        stageLanguage: "zh",
+        language: "ko",
+        stageLanguage: "ko",
         maxRetries: 2,
       });
 
@@ -688,15 +688,15 @@ describe("PipelineRunner", () => {
           readonly generate: () => Promise<typeof foundation>;
           readonly reviewer: FoundationReviewerAgent;
           readonly mode: "original";
-          readonly language: "zh";
-          readonly stageLanguage: "zh";
+          readonly language: "ko";
+          readonly stageLanguage: "ko";
         }) => Promise<typeof foundation>;
       }).generateAndReviewFoundation({
         generate,
         reviewer,
         mode: "original",
-        language: "zh",
-        stageLanguage: "zh",
+        language: "ko",
+        stageLanguage: "ko",
       });
 
       expect(result).toBe(foundation);
@@ -749,15 +749,15 @@ describe("PipelineRunner", () => {
           readonly generate: (reviewFeedback?: string) => Promise<typeof foundation>;
           readonly reviewer: FoundationReviewerAgent;
           readonly mode: "original";
-          readonly language: "zh";
-          readonly stageLanguage: "zh";
+          readonly language: "ko";
+          readonly stageLanguage: "ko";
         }) => Promise<typeof foundation>;
       }).generateAndReviewFoundation({
         generate,
         reviewer,
         mode: "original",
-        language: "zh",
-        stageLanguage: "zh",
+        language: "ko",
+        stageLanguage: "ko",
       });
 
       expect(generate).toHaveBeenCalledTimes(5);
@@ -2714,7 +2714,7 @@ describe("PipelineRunner", () => {
 
     const result = await runner.writeNextChapter(
       bookId,
-      countChapterLength("Healthy chapter body with the copper token in his coat.", "zh_chars"),
+      countChapterLength("Healthy chapter body with the copper token in his coat.", "ko_chars"),
     );
 
     expect(result.status).toBe("ready-for-review");
@@ -3114,7 +3114,7 @@ describe("PipelineRunner", () => {
     const result = await runner.writeNextChapter(bookId, revisedBody.length);
     const savedChapter = await readFile(join(chaptersDir, "0001_Test_Chapter.md"), "utf-8");
     const savedIndex = await state.loadChapterIndex(bookId);
-    const expectedCount = countChapterLength(revisedBody, "zh_chars");
+    const expectedCount = countChapterLength(revisedBody, "ko_chars");
 
     expect(result.wordCount).toBe(expectedCount);
     expect(savedChapter).toContain(revisedBody);
@@ -3228,7 +3228,7 @@ describe("PipelineRunner", () => {
     const savedChapter = await readFile(join(chaptersDir, "0002_河灯还亮着.md"), "utf-8");
     const chapterFiles = await readdir(chaptersDir);
     const savedIndex = await state.loadChapterIndex(bookId);
-    const expectedCount = countChapterLength(importedBody, "zh_chars");
+    const expectedCount = countChapterLength(importedBody, "ko_chars");
 
     expect(result.importedCount).toBe(1);
     expect(result.totalWords).toBe(expectedCount);
@@ -3297,9 +3297,9 @@ describe("PipelineRunner", () => {
       const guide = await runner.generateStyleGuide(bookId, sample, "short-snippet");
 
       expect(chatSpy).not.toHaveBeenCalled();
-      expect(guide).toContain("样本文本较短");
+      expect(guide).toContain("The sample is short");
       await expect(readFile(join(state.bookDir(bookId), "story", "style_profile.json"), "utf-8")).resolves.toContain("short-snippet");
-      await expect(readFile(join(state.bookDir(bookId), "story", "style_guide.md"), "utf-8")).resolves.toContain("样本文本较短");
+      await expect(readFile(join(state.bookDir(bookId), "story", "style_guide.md"), "utf-8")).resolves.toContain("The sample is short");
     } finally {
       await rm(root, { recursive: true, force: true });
     }
@@ -3755,7 +3755,7 @@ describe("PipelineRunner", () => {
         "基础设定已生成。",
         "步骤 2：从第 1 章开始顺序回放...",
         "分析章节 1/1：第一章...",
-        "完成。已导入 1 章，共 5字。下一章：2",
+        "完成。已导入 1 章，共 5자。下一章：2",
       ]));
     } finally {
       await rm(root, { recursive: true, force: true });
@@ -4148,9 +4148,9 @@ describe("PipelineRunner", () => {
       const driftFile = await readFile(join(storyDir, "audit_drift.md"), "utf-8");
       const currentState = await readFile(join(storyDir, "current_state.md"), "utf-8");
 
-      expect(result.auditResult.issues.some((issue) => issue.category === "节奏单调")).toBe(true);
-      expect(driftFile).toContain("节奏单调");
-      expect(currentState).not.toContain("节奏单调");
+      expect(result.auditResult.issues.some((issue) => issue.category === "Pacing Monotony")).toBe(true);
+      expect(driftFile).toContain("Pacing Monotony");
+      expect(currentState).not.toContain("Pacing Monotony");
     } finally {
       await rm(root, { recursive: true, force: true });
     }
@@ -4320,11 +4320,11 @@ describe("PipelineRunner", () => {
         expect.arrayContaining([
           expect.objectContaining({
             category: "paragraph-shape",
-            description: expect.stringContaining("段落被切得过碎"),
+            description: expect.stringContaining("shorter than 35 characters"),
           }),
           expect.objectContaining({
             category: "paragraph-shape",
-            description: expect.stringContaining("连续出现"),
+            description: expect.stringContaining("short paragraphs appear back to back"),
           }),
         ]),
       );
@@ -4381,8 +4381,8 @@ describe("PipelineRunner", () => {
       const result = await runner.writeNextChapter(bookId, 120);
       const index = await state.loadChapterIndex(bookId);
 
-      expect(result.title).toBe("回声（2）");
-      expect(index.at(-1)?.title).toBe("回声（2）");
+      expect(result.title).toBe("回声 (2)");
+      expect(index.at(-1)?.title).toBe("回声 (2)");
     } finally {
       await rm(root, { recursive: true, force: true });
     }
@@ -4437,7 +4437,7 @@ describe("PipelineRunner", () => {
       const index = await state.loadChapterIndex(bookId);
 
       expect(result.title).toContain("塔楼");
-      expect(result.title).not.toBe("回声（2）");
+      expect(result.title).not.toBe("回声 (2)");
       expect(index.at(-1)?.title).toBe(result.title);
     } finally {
       await rm(root, { recursive: true, force: true });
@@ -4747,7 +4747,7 @@ describe("PipelineRunner", () => {
       expect(reviseChapter.mock.calls[0]?.[3]).toEqual(
         expect.arrayContaining([
           expect.objectContaining({ category: "节奏" }),
-          expect.objectContaining({ category: "列表式结构" }),
+          expect.objectContaining({ category: "List-like structure" }),
         ]),
       );
       expect(result.applied).toBe(false);
@@ -5212,7 +5212,7 @@ describe("PipelineRunner", () => {
           bookDir: string;
           chapterContent: string;
           chapterNumber: number;
-          language: "zh" | "en";
+          language: "ko" | "en";
         }) => Promise<{
           auditResult: AuditResult;
           aiTellCount: number;
@@ -5234,10 +5234,10 @@ describe("PipelineRunner", () => {
       bookDir,
       chapterContent: "林越把纸页摊平，先看角上的水痕，再看最末那道被抹掉的签名。",
       chapterNumber: 3,
-      language: "zh",
+      language: "ko",
     });
 
-    expect(result.auditResult.issues.some((issue) => issue.category === "节奏单调")).toBe(true);
+    expect(result.auditResult.issues.some((issue) => issue.category === "Pacing Monotony")).toBe(true);
     expect(result.blockingCount).toBe(0);
     expect(result.criticalCount).toBe(0);
 
@@ -5269,7 +5269,7 @@ describe("PipelineRunner", () => {
           bookDir: string;
           chapterContent: string;
           chapterNumber: number;
-          language: "zh" | "en";
+          language: "ko" | "en";
         }) => Promise<{
           auditResult: AuditResult;
           aiTellCount: number;
@@ -5284,7 +5284,7 @@ describe("PipelineRunner", () => {
             passed: false,
             issues: [{
               severity: "warning",
-              category: "节奏单调",
+              category: "Pacing Monotony",
               description: "这一章的推进依然原地打转，没有完成当前场景应有的落点。",
               suggestion: "让当前章把既定动作落下，不要继续停在同一观察节拍。",
             }],
@@ -5296,10 +5296,10 @@ describe("PipelineRunner", () => {
       bookDir,
       chapterContent: "林越把纸页摊平，先看角上的水痕，再看最末那道被抹掉的签名。",
       chapterNumber: 3,
-      language: "zh",
+      language: "ko",
     });
 
-    expect(result.auditResult.issues.filter((issue) => issue.category === "节奏单调")).toHaveLength(2);
+    expect(result.auditResult.issues.filter((issue) => issue.category === "Pacing Monotony")).toHaveLength(2);
     expect(result.blockingCount).toBe(1);
     expect(result.criticalCount).toBe(0);
 

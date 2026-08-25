@@ -39,7 +39,7 @@ vi.mock("../utils.js", () => ({
 
 vi.mock("../localization.js", () => ({
   formatWriteNextResultLines: vi.fn(() => ["ok"]),
-  resolveCliLanguage: vi.fn(() => "zh"),
+  resolveCliLanguage: vi.fn(() => "ko"),
 }));
 
 describe("revision-related CLI commands", () => {
@@ -61,7 +61,7 @@ describe("revision-related CLI commands", () => {
       auditResult: { passed: true, issues: [], summary: "synced" },
     });
     buildPipelineConfigMock.mockReturnValue({});
-    loadBookConfigMock.mockResolvedValue({ language: "zh" });
+    loadBookConfigMock.mockResolvedValue({ language: "ko" });
   });
 
   it("passes one-off brief into revise command pipeline config", async () => {

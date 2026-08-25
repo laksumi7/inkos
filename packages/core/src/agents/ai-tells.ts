@@ -1,7 +1,7 @@
 /**
  * Structural AI-tell detection — pure rule-based analysis (no LLM).
  *
- * Detects patterns common in AI-generated Chinese text:
+ * Detects patterns common in AI-generated prose (Korean or English):
  * - dim 20: Paragraph length uniformity (low variance)
  * - dim 21: Filler/hedge word density
  * - dim 22: Formulaic transition patterns
@@ -16,18 +16,20 @@ export interface AITellIssue {
 }
 
 export interface AITellResult {
-  readonly issues: ReadonlyArray<AITellIssue>;
+  readonly issues: ReadonlyArray<AITellResultIssue>;
 }
 
-type AITellLanguage = "zh" | "en";
+type AITellResultIssue = AITellIssue;
+
+type AITellLanguage = "ko" | "en";
 
 const HEDGE_WORDS: Record<AITellLanguage, ReadonlyArray<string>> = {
-  zh: ["似乎", "可能", "或许", "大概", "某种程度上", "一定程度上", "在某种意义上"],
+  ko: ["아마도", "어쩌면", "어느 정도", "일종의", "무언가", "뭔가", "인 듯하다", "듯싶었다", "그럴 법한"],
   en: ["seems", "seemed", "perhaps", "maybe", "apparently", "in some ways", "to some extent"],
 };
 
 const TRANSITION_WORDS: Record<AITellLanguage, ReadonlyArray<string>> = {
-  zh: ["然而", "不过", "与此同时", "另一方面", "尽管如此", "话虽如此", "但值得注意的是"],
+  ko: ["그러나", "하지만", "그런데", "한편", "즉", "요컨대", "그럼에도", "다시 말해", "이와 동시에"],
   en: ["however", "meanwhile", "on the other hand", "nevertheless", "even so", "still"],
 };
 
@@ -35,10 +37,10 @@ const TRANSITION_WORDS: Record<AITellLanguage, ReadonlyArray<string>> = {
  * Analyze text content for structural AI-tell patterns.
  * Returns issues that can be merged into audit results.
  */
-export function analyzeAITells(content: string, language: AITellLanguage = "zh"): AITellResult {
+export function analyzeAITells(content: string, language: AITellLanguage = "ko"): AITellResult {
   const issues: AITellIssue[] = [];
   const isEnglish = language === "en";
-  const joiner = isEnglish ? ", " : "、";
+  const joiner = ", ";
 
   const paragraphs = content
     .split(/\n\s*\n/)
@@ -56,13 +58,13 @@ export function analyzeAITells(content: string, language: AITellLanguage = "zh")
       if (cv < 0.15) {
         issues.push({
           severity: "warning",
-          category: isEnglish ? "Paragraph uniformity" : "段落等长",
+          category: "Paragraph uniformity",
           description: isEnglish
             ? `Paragraph-length coefficient of variation is only ${cv.toFixed(3)} (threshold <0.15), which suggests unnaturally uniform paragraph sizing`
-            : `段落长度变异系数仅${cv.toFixed(3)}（阈值<0.15），段落长度过于均匀，呈现AI生成特征`,
+            : `문단 길이 변동계수가 ${cv.toFixed(3)}에 불과합니다(임계값 <0.15). 문단 길이가 지나치게 균일하여 AI 생성 특징을 보입니다`,
           suggestion: isEnglish
             ? "Increase paragraph-length contrast: use shorter beats for impact and longer blocks for immersive detail"
-            : "增加段落长度差异：短段落用于节奏加速或冲击，长段落用于沉浸描写",
+            : "문단 길이 대비를 높이세요: 짧은 문단은 전개 속도나 임팩트에, 긴 문단은 몰입 묘사에 사용하세요",
         });
       }
     }
@@ -81,13 +83,13 @@ export function analyzeAITells(content: string, language: AITellLanguage = "zh")
     if (hedgeDensity > 3) {
       issues.push({
         severity: "warning",
-        category: isEnglish ? "Hedge density" : "套话密度",
+        category: "Hedge density",
         description: isEnglish
           ? `Hedge-word density is ${hedgeDensity.toFixed(1)} per 1k characters (threshold >3), making the prose sound overly tentative`
-          : `套话词（似乎/可能/或许等）密度为${hedgeDensity.toFixed(1)}次/千字（阈值>3），语气过于模糊犹豫`,
+          : `완곡·불확정 표현(아마도/어쩌면/무언가 등) 밀도가 ${hedgeDensity.toFixed(1)}회/천자(임계값 >3)로, 서술이 지나치게 모호합니다`,
         suggestion: isEnglish
           ? "Replace hedges with firmer narration: remove vague qualifiers and use concrete detail instead"
-          : "用确定性叙述替代模糊表达：去掉「似乎」直接描述状态，用具体细节替代「可能」",
+          : "불확정 표현을 단정적 서술로 바꾸세요: 「아마도」 같은 수식어를 제거하고 구체적 디테일로 대체하세요",
       });
     }
   }
@@ -110,19 +112,19 @@ export function analyzeAITells(content: string, language: AITellLanguage = "zh")
       .join(joiner);
     issues.push({
       severity: "warning",
-      category: isEnglish ? "Formulaic transitions" : "公式化转折",
+      category: "Formulaic transitions",
       description: isEnglish
         ? `Transition words repeat too often: ${detail}. Reusing the same transition pattern 3+ times creates a formulaic AI texture`
-        : `转折词重复使用：${detail}。同一转折模式≥3次暴露AI生成痕迹`,
+        : `연결어가 과도하게 반복됩니다: ${detail}. 같은 전환 패턴이 3회 이상 반복되면 AI 특유의 기계적 리듬이 드러납니다`,
       suggestion: isEnglish
         ? "Let scenes pivot through action, timing, or viewpoint shifts instead of repeating the same transitions"
-        : "用情节自然转折替代转折词，或换用不同的过渡手法（动作切入、时间跳跃、视角切换）",
+        : "같은 연결어를 반복하지 말고 행동 개입, 시간 전환, 시점 이동으로 장면을 자연스럽게 전환하세요",
     });
   }
 
   // dim 23: List-like structure (consecutive sentences with same prefix pattern)
   const sentences = content
-    .split(isEnglish ? /[.!?\n]/ : /[。！？\n]/)
+    .split(/[.!?…。！？\n]/)
     .map((s) => s.trim())
     .filter((s) => s.length > 2);
 
@@ -146,14 +148,14 @@ export function analyzeAITells(content: string, language: AITellLanguage = "zh")
     if (maxConsecutive >= 3) {
       issues.push({
         severity: "info",
-        category: isEnglish ? "List-like structure" : "列表式结构",
+        category: "List-like structure",
         description: isEnglish
           ? `Detected ${maxConsecutive} consecutive sentences with the same opening pattern, creating a list-like generated cadence`
-          : `检测到${maxConsecutive}句连续以相同开头的句子，呈现列表式AI生成结构`,
+          : `같은 방식으로 시작하는 문장이 ${maxConsecutive}연속 감지되었습니다. 목록형 AI 생성 리듬을 만듭니다`,
         suggestion: isEnglish
           ? "Vary how sentences open: change subject, timing, or action entry to break the list effect"
-          : "变换句式开头：用不同主语、时间词、动作词开头，打破列表感",
-      });
+          : "문장 시작 방식을 다양화하세요: 주어, 시간 표현, 동작 진입 방식을 바꿔 목록감을 깨세요",
+        });
     }
   }
 

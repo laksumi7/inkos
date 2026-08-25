@@ -18,7 +18,7 @@ export interface AnalyzeLongSpanFatigueInput {
   readonly chapterNumber: number;
   readonly chapterContent: string;
   readonly chapterSummary?: string;
-  readonly language?: "zh" | "en";
+  readonly language?: "ko" | "en";
 }
 
 export interface EnglishVarianceBrief {
@@ -88,7 +88,7 @@ export async function buildEnglishVarianceBrief(params: {
 export async function analyzeLongSpanFatigue(
   input: AnalyzeLongSpanFatigueInput,
 ): Promise<{ readonly issues: ReadonlyArray<LongSpanFatigueIssue> }> {
-  const language = input.language ?? "zh";
+  const language = input.language ?? "ko";
   const issues: LongSpanFatigueIssue[] = [];
 
   const summaryRows = await loadSummaryRows(join(input.bookDir, "story", "chapter_summaries.md"));
@@ -208,80 +208,53 @@ function parseSummaryRow(line: string): SummaryRow | null {
 
 function buildChapterTypeIssue(
   cadence: ReturnType<typeof analyzeChapterCadence>,
-  language: "zh" | "en",
+  language: "ko" | "en",
 ): LongSpanFatigueIssue | null {
   if (cadence.scenePressure?.pressure !== "high") {
     return null;
   }
   const { repeatedType, streak } = cadence.scenePressure;
 
-  if (language === "en") {
-    return {
+  return {
       severity: "warning",
       category: "Pacing Monotony",
       description: `The last ${streak} chapter types have stayed on ${repeatedType}, which suggests macro pacing monotony.`,
       suggestion: "Switch the next chapter's function instead of extending the same beat again. Rotate setup, payoff, reversal, and fallout more deliberately.",
     };
-  }
-
-  return {
-    severity: "warning",
-    category: "节奏单调",
-    description: `最近${streak}章章节类型持续停留在“${repeatedType}”，长篇节奏可能开始固化。`,
-    suggestion: "下一章应切换章节功能，不要连续重复同一种布局/推进节拍。",
-  };
 }
 
 function buildMoodIssue(
   cadence: ReturnType<typeof analyzeChapterCadence>,
-  language: "zh" | "en",
+  language: "ko" | "en",
 ): LongSpanFatigueIssue | null {
   if (cadence.moodPressure?.pressure !== "high") {
     return null;
   }
   const { highTensionStreak, recentMoods } = cadence.moodPressure;
 
-  if (language === "en") {
-    return {
+  return {
       severity: "warning",
       category: "Mood Monotony",
       description: `High-tension mood has locked in for ${highTensionStreak} chapters (${recentMoods.join(" -> ")}), with no visible emotional release.`,
       suggestion: "Insert a release beat, warmth, humor, intimacy, or reflective quiet before escalating again.",
     };
-  }
-
-  return {
-    severity: "warning",
-    category: "情绪单调",
-    description: `最近${highTensionStreak}章持续高压（${recentMoods.join(" -> ")}），缺少明显的情绪释放。`,
-    suggestion: "下一章安排一次喘息、温情、幽默或静场释放，再继续加压。",
-  };
 }
 
 function buildTitleIssue(
   cadence: ReturnType<typeof analyzeChapterCadence>,
-  language: "zh" | "en",
+  language: "ko" | "en",
 ): LongSpanFatigueIssue | null {
   if (cadence.titlePressure?.pressure !== "high") {
     return null;
   }
   const { repeatedToken, count } = cadence.titlePressure;
 
-  if (language === "en") {
-    return {
+  return {
       severity: "warning",
       category: "Title Collapse",
       description: `Recent titles keep collapsing around "${repeatedToken}" (${count} hits in the current window), which makes chapter naming feel formulaic.`,
       suggestion: "Change the next title anchor. Use a new image, action, consequence, or character vector instead of the same keyword shell.",
     };
-  }
-
-  return {
-    severity: "warning",
-    category: "标题重复",
-    description: `最近标题持续围绕“${repeatedToken}”命名（当前窗口命中${count}次），命名开始坍缩。`,
-    suggestion: "下一章标题换一个新的意象、动作、后果或人物焦点，不要继续套同一个关键词壳。",
-  };
 }
 
 async function loadRecentChapterBodies(
@@ -315,7 +288,7 @@ async function loadRecentChapterBodies(
 function buildSentencePatternIssue(
   chapterBodies: ReadonlyArray<string>,
   boundary: "opening" | "ending",
-  language: "zh" | "en",
+  language: "ko" | "en",
 ): LongSpanFatigueIssue | null {
   if (chapterBodies.length < LONG_SPAN_FATIGUE_THRESHOLDS.boundaryPatternMinBodies) return null;
 
@@ -341,8 +314,7 @@ function buildSentencePatternIssue(
   const sample = summarizeSentence(sentences[2]!, language);
   const pairText = similarities.map((value) => value.toFixed(2)).join("/");
 
-  if (language === "en") {
-    const category = boundary === "opening" ? "Opening Pattern Repetition" : "Ending Pattern Repetition";
+  const category = boundary === "opening" ? "Opening Pattern Repetition" : "Ending Pattern Repetition";
     const position = boundary === "opening" ? "openings" : "endings";
     return {
       severity: "warning",
@@ -352,16 +324,6 @@ function buildSentencePatternIssue(
         ? "Change the next chapter opening vector. Start from action, consequence, or surprise instead of repeating the same camera move."
         : "Change the next chapter landing pattern. End on consequence, decision, or a new variable instead of repeating the same explanatory cadence.",
     };
-  }
-
-  return {
-    severity: "warning",
-    category: boundary === "opening" ? "开头同构" : "结尾同构",
-    description: `最近3章${boundary === "opening" ? "开头" : "结尾"}句式高度相似（相邻相似度${pairText}），容易形成模板化${boundary === "opening" ? "开篇" : "章尾"}。当前句式近似“${sample}”。`,
-    suggestion: boundary === "opening"
-      ? "下一章换一个开篇入口，用动作、后果或异常信息切入，不要连续沿用同一种抬镜句。"
-      : "下一章换一个收束方式，用行动后果、角色决断或新变量落板，不要连续用解释性句子收尾。",
-  };
 }
 
 function collectRepeatedEnglishPhrases(chapterBodies: ReadonlyArray<string>): string[] {
@@ -458,7 +420,7 @@ function extractBoundarySentence(content: string, boundary: "opening" | "ending"
   return boundary === "opening" ? sentences[0]! : sentences[sentences.length - 1]!;
 }
 
-function normalizeSentence(sentence: string, language: "zh" | "en"): string {
+function normalizeSentence(sentence: string, language: "ko" | "en"): string {
   if (language === "en") {
     return sentence
       .toLowerCase()
@@ -471,7 +433,7 @@ function normalizeSentence(sentence: string, language: "zh" | "en"): string {
     .toLowerCase();
 }
 
-function summarizeSentence(sentence: string, language: "zh" | "en"): string {
+function summarizeSentence(sentence: string, language: "ko" | "en"): string {
   if (language === "en") {
     const words = sentence
       .toLowerCase()

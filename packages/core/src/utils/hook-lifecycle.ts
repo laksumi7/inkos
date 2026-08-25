@@ -87,7 +87,7 @@ export function isHookWithinChapterWindow(
   return hook.startChapter > chapterNumber && hook.startChapter <= chapterNumber + lookahead;
 }
 
-const LABELS: Record<"zh" | "en", Record<HookPayoffTiming, string>> = {
+const LABELS: Record<"ko" | "en", Record<HookPayoffTiming, string>> = {
   en: {
     immediate: "immediate",
     "near-term": "near-term",
@@ -95,12 +95,12 @@ const LABELS: Record<"zh" | "en", Record<HookPayoffTiming, string>> = {
     "slow-burn": "slow-burn",
     endgame: "endgame",
   },
-  zh: {
-    immediate: "立即",
-    "near-term": "近期",
-    "mid-arc": "中程",
-    "slow-burn": "慢烧",
-    endgame: "终局",
+  ko: {
+    immediate: "즉시",
+    "near-term": "근거리",
+    "mid-arc": "중반",
+    "slow-burn": "장기",
+    endgame: "종반",
   },
 };
 
@@ -166,7 +166,7 @@ export function resolveHookPayoffTiming(params: {
 
 export function localizeHookPayoffTiming(
   timing: HookPayoffTiming,
-  language: "zh" | "en",
+  language: "ko" | "en",
 ): string {
   return LABELS[language][timing];
 }

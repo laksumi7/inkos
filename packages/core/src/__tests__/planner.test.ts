@@ -8,26 +8,26 @@ import type { LLMClient } from "../llm/provider.js";
 import type { BookConfig } from "../models/book.js";
 
 const VALID_BODY = `
-## 场景与篇幅预算
+## Scene and length budget
 - 场景一（900字）：进入七号门现场，确认锁芯刮痕并排除自然磨损。
 - 场景二（1200字）：对照监控时间线与门禁记录，形成可复核的证据链。
 - 场景三（900字）：带着实证离场，同时让幕后主使的压力逼近但不揭底。
 
-## 当前任务
+## Current task
 主角进入七号门现场，比对锁芯刮痕与监控时间线，把"被动过手脚"从猜测钉成实证。
 
-## 读者此刻在等什么
+## What the reader is waiting for right now
 1) 读者在等七号门是否有异常实锤
 2) 本章完全兑现，钉成现场实证
 
-## 该兑现的 / 暂不掀的
+## To pay off / to keep buried
 - 该兑现：七号门异常 → 钉成现场实证
 - 暂不掀：幕后主使 → 压到第 20 章
 
-## 日常/过渡承担什么任务
+## What the slow / transitional beats carry
 不适用 - 本章为高压实证章，无日常过渡段。
 
-## 关键抉择过三连问
+## Three-question check on the key choice
 - 主角本章最关键的一次选择：
   - 为什么这么做？线索只剩这一条
   - 符合当前利益吗？符合
@@ -37,10 +37,10 @@ const VALID_BODY = `
   - 符合当前利益吗？符合
   - 符合他的人设吗？符合
 
-## 章尾必须发生的改变
+## Required end-of-chapter change
 - 信息改变：主角掌握实证，可以面对幕后主使前先压住对手的退路
 
-## 本章 hook 账
+## Hook ledger for this chapter
 advance:
 - H03 "七号门异常" → 从 pressured → near_payoff（本章钉成实证）
 resolve:
@@ -48,7 +48,7 @@ resolve:
 defer:
 - H07 "幕后主使" → 第 20 章再动
 
-## 不要做
+## Do not
 - 不要让对手突然降智
 - 不要直接点破幕后主使
 `.trim();
@@ -56,7 +56,7 @@ defer:
 function validMemoRaw(chapter: number): string {
   return `# 第 ${chapter} 章 memo
 
-## 本章目标
+## Chapter goal
 把七号门被动过手脚钉成现场实证
 
 ## 关联线索
@@ -87,7 +87,7 @@ function makeBook(): BookConfig {
     genre: "urban",
     platform: "qidian",
     status: "active",
-    language: "zh",
+    language: "ko",
     targetChapters: 120,
     chapterWordCount: 3000,
     createdAt: "2026-04-01T00:00:00.000Z",
@@ -154,7 +154,7 @@ describe("PlannerAgent.planChapter memo generation", () => {
     expect(result.memo.isGoldenOpening).toBe(true); // ch1 zh → golden opening, authoritative over LLM
     expect(result.memo.goal).toBe("把七号门被动过手脚钉成现场实证");
     expect(result.memo.threadRefs).toEqual(["H03", "S004"]);
-    expect(result.memo.body).toContain("## 当前任务");
+    expect(result.memo.body).toContain("## Current task");
   });
 
   it("does not hard-cap memo generation below the configured model output budget", async () => {
@@ -191,7 +191,7 @@ describe("PlannerAgent.planChapter memo generation", () => {
     const callArgs = chatSpy.mock.calls[0]!;
     const messages = callArgs[2] as ReadonlyArray<{ role: string; content: string }>;
     const userMsg = messages.find((m) => m.role === "user");
-    expect(userMsg?.content).toContain("本章用户指令");
+    expect(userMsg?.content).toContain("Per-chapter user instruction");
     expect(userMsg?.content).toContain("本章标题：雨夜账本");
     expect(userMsg?.content).toContain("当面对质");
   });
@@ -225,7 +225,7 @@ describe("PlannerAgent.planChapter memo generation", () => {
     const secondCallArgs = chatSpy.mock.calls[1]!;
     const secondMessages = secondCallArgs[2] as ReadonlyArray<{ role: string; content: string }>;
     const userMsg = secondMessages.find((m) => m.role === "user");
-    expect(userMsg?.content).toContain("上次输出的错误");
+    expect(userMsg?.content).toContain("Error from previous output");
   });
 
   // Phase hotfix 4: English books must receive English system + user prompts
@@ -339,7 +339,7 @@ ${VALID_EN_BODY}
 
     expect(result.memo.chapter).toBe(2);
     expect(result.memo.goal.length).toBeGreaterThan(0);
-    expect(result.memo.body).toContain("## 当前任务");
+    expect(result.memo.body).toContain("## Current task");
     expect(result.memo.body).toContain("## Planner warning");
     expect(result.intentMarkdown).toContain("Planner warning");
   });

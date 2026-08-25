@@ -1,8 +1,8 @@
 // 全局应用语言：非 React 模块（store slice、parts-builder、error-copy 等）无法用
 // useI18n hook，从这里读取。App.tsx 在项目配置加载/切换语言时调用 setAppLanguage 同步。
-export type AppLanguage = "zh" | "en";
+export type AppLanguage = "ko" | "en";
 
-let current: AppLanguage = "zh";
+let current: AppLanguage = "ko";
 
 export function setAppLanguage(lang: AppLanguage): void {
   current = lang;

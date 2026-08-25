@@ -28,7 +28,7 @@ describe("governed-working-set", () => {
         ],
       },
       chapterNumber: 1,
-      language: "zh",
+      language: "ko",
     });
 
     expect(filtered).toContain("opening-call");

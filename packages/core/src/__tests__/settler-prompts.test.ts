@@ -18,7 +18,7 @@ const BOOK: BookConfig = {
 const GENRE: GenreProfile = {
   id: "mystery",
   name: "悬疑",
-  language: "zh",
+  language: "ko",
   chapterTypes: ["调查"],
   fatigueWords: [],
   numericalSystem: false,
@@ -31,11 +31,11 @@ const GENRE: GenreProfile = {
 
 describe("settler hook identity contract", () => {
   it("assigns semantic identity to the settler and keeps host admission structural", () => {
-    const prompt = buildSettlerSystemPrompt(BOOK, GENRE, null, "zh");
+    const prompt = buildSettlerSystemPrompt(BOOK, GENRE, null, "ko");
 
-    expect(prompt).toContain("语义相关的休眠种子");
-    expect(prompt).toContain("必须复用它已有的 hookId");
-    expect(prompt).toContain("宿主只校验结构");
+    expect(prompt).toContain("dormant seeds semantically related to this chapter");
+    expect(prompt).toContain("must reuse its existing hookId");
+    expect(prompt).toContain("The host validates structure only");
     expect(prompt).not.toContain("由系统决定它是映射到旧 hook");
   });
 
@@ -54,7 +54,7 @@ describe("settler hook identity contract", () => {
       volumeOutline: "# 第一卷",
     });
 
-    expect(prompt).toContain("含活跃伏笔与本章语义相关的休眠种子");
+    expect(prompt).toContain("(active hooks + dormant seeds semantically related to this chapter)");
     expect(prompt).toContain("H012");
   });
 });

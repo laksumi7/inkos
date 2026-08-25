@@ -13,10 +13,9 @@ export function buildGenreTemplate(
     readonly power: boolean;
     readonly era: boolean;
   },
-  language: CliLanguage = "zh",
+  language: CliLanguage = "ko",
 ): string {
-  if (language === "en") {
-    return `---
+  return `---
 name: ${params.name}
 id: ${params.id}
 chapterTypes: ["progression", "setup", "transition", "payoff"]
@@ -36,29 +35,6 @@ auditDimensions: [1,2,3,6,7,8,9,10,13,14,15,16,17,18,19]
 ## Narrative Guidance
 
 (describe the narrative focus and style requirements for this genre)
-`;
-  }
-
-  return `---
-name: ${params.name}
-id: ${params.id}
-chapterTypes: ["推进章", "布局章", "过渡章", "回收章"]
-fatigueWords: ["震惊", "不可思议", "难以置信"]
-numericalSystem: ${params.numerical}
-powerScaling: ${params.power}
-eraResearch: ${params.era}
-pacingRule: "每2-3章有一个明确的进展或反馈"
-satisfactionTypes: ["目标达成", "困难克服", "真相揭示"]
-auditDimensions: [1,2,3,6,7,8,9,10,13,14,15,16,17,18,19]
----
-
-## 题材禁忌
-
-- (根据题材添加禁忌)
-
-## 叙事指导
-
-(根据题材描述叙事重心和风格要求)
 `;
 }
 

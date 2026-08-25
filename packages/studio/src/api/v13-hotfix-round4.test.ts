@@ -78,7 +78,7 @@ vi.mock("@actalk/inkos-core", async (importOriginal) => {
 const projectConfig = {
   name: "studio-v13-hf4",
   version: "0.1.0",
-  language: "zh" as const,
+  language: "ko" as const,
   llm: {
     provider: "openai",
     baseUrl: "https://api.example.com/v1",

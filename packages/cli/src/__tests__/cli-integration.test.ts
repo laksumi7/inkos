@@ -431,7 +431,7 @@ describe("CLI integration", () => {
 
       const output = run(["status", "degraded-status", "--chapters"]);
       expect(output).toContain("Degraded: 1");
-      expect(output).toContain('Ch.1 "Broken State" | 1800字 | state-degraded');
+      expect(output).toContain('Ch.1 "Broken State" | 1800자 | state-degraded');
       expect(output).toContain("[warning] state validation still failed after retry");
 
       const json = JSON.parse(run(["status", "degraded-status", "--json"]));
@@ -511,7 +511,7 @@ describe("CLI integration", () => {
           join(stateDir, "manifest.json"),
           JSON.stringify({
             schemaVersion: 2,
-            language: "zh",
+            language: "ko",
             lastAppliedChapter: 4,
             projectionVersion: 1,
             migrationWarnings: [],

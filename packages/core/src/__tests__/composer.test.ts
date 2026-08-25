@@ -132,7 +132,7 @@ describe("ComposerAgent", () => {
           chapterNumber: 4,
           goal: "Bring the focus back to the mentor conflict.",
           outlineNode: "Track the merchant guild trail.",
-          language: "zh",
+          language: "ko",
         });
         expect(request.mustKeep).toContain("The jade seal cannot be destroyed.");
         return {
@@ -1021,8 +1021,8 @@ describe("ComposerAgent", () => {
     const hookDebtEntry = result.contextPackage.selectedContext.find((entry) => entry.source === "runtime/hook_debt#mentor-oath");
     expect(hookDebtEntry).toBeDefined();
     expect(hookDebtEntry?.excerpt).toContain("mentor-oath");
-    expect(hookDebtEntry?.excerpt).toContain("备忘引用旧债");
-    expect(hookDebtEntry?.excerpt).toContain("读者承诺");
+    expect(hookDebtEntry?.excerpt).toContain("memo-referenced debt");
+    expect(hookDebtEntry?.excerpt).toContain("reader promise");
     expect(hookDebtEntry?.excerpt).toContain("River Camp");
     expect(hookDebtEntry?.excerpt).toContain("Trial Echo");
   });

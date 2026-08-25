@@ -437,7 +437,7 @@ vi.mock("@actalk/inkos-core", async (importOriginal) => {
 const projectConfig = {
   name: "studio-test",
   version: "0.1.0",
-  language: "zh",
+  language: "ko",
   llm: {
     provider: "openai",
     baseUrl: "https://api.example.com/v1",
@@ -1105,7 +1105,7 @@ describe("createStudioServer daemon lifecycle", () => {
       body: JSON.stringify({
         id: "revenge-short",
         name: "短篇：复仇",
-        language: "zh",
+        language: "ko",
         chapterTypes: ["开局", "反杀"],
         fatigueWords: ["震惊"],
         pacingRule: "3:1 压迫/回报",
@@ -1122,7 +1122,7 @@ describe("createStudioServer daemon lifecycle", () => {
           id: "revenge-short",
           name: "短篇：复仇",
           source: "project",
-          language: "zh",
+          language: "ko",
         }),
       ]),
     });
@@ -2565,7 +2565,7 @@ describe("createStudioServer daemon lifecycle", () => {
         title: "Existing Book",
         genre: "xuanhuan",
         platform: "qidian",
-        language: "zh",
+        language: "ko",
       }),
     });
 
@@ -2590,7 +2590,7 @@ describe("createStudioServer daemon lifecycle", () => {
         title: "Broken Book",
         genre: "xuanhuan",
         platform: "qidian",
-        language: "zh",
+        language: "ko",
       }),
     });
 
@@ -2655,7 +2655,7 @@ describe("createStudioServer daemon lifecycle", () => {
         title: "Needs Key",
         genre: "urban",
         platform: "qidian",
-        language: "zh",
+        language: "ko",
       }),
     });
 
@@ -2722,7 +2722,7 @@ describe("createStudioServer daemon lifecycle", () => {
         title: "New Book",
         genre: "urban",
         platform: "qidian",
-        language: "zh",
+        language: "ko",
         chapterWordCount: 2600,
         targetChapters: 88,
         blurb: "主角在旧城查账洗白，卷一先追账本。",
@@ -2737,7 +2737,7 @@ describe("createStudioServer daemon lifecycle", () => {
         intent: "create_book",
         title: "New Book",
         genre: "urban",
-        language: "zh",
+        language: "ko",
         platform: "qidian",
         chapterWordCount: 2600,
         targetChapters: 88,
@@ -2773,7 +2773,7 @@ describe("createStudioServer daemon lifecycle", () => {
         title: "Local Book",
         genre: "urban",
         platform: "qidian",
-        language: "zh",
+        language: "ko",
       }),
     });
 
@@ -3278,7 +3278,7 @@ describe("createStudioServer daemon lifecycle", () => {
             platform: "tomato",
             targetChapters: 100,
             chapterWordCount: 2600,
-            language: "zh",
+            language: "ko",
           },
         },
       }),
@@ -3294,7 +3294,7 @@ describe("createStudioServer daemon lifecycle", () => {
         platform: "tomato",
         targetChapters: 100,
         chapterWordCount: 2600,
-        language: "zh",
+        language: "ko",
       }),
       { externalContext: "创建《夜间派送》，番茄，100章以内。" },
     );
@@ -3564,7 +3564,7 @@ describe("createStudioServer daemon lifecycle", () => {
         sessionKind: "book-create",
         actionSource: "button",
         requestedIntent: "create_book",
-        actionPayload: { createBook: { title: "雨夜旧账", language: "zh" } },
+        actionPayload: { createBook: { title: "雨夜旧账", language: "ko" } },
       }),
     });
 
@@ -3616,7 +3616,7 @@ describe("createStudioServer daemon lifecycle", () => {
         sessionKind: "book-create",
         actionSource: "button",
         requestedIntent: "create_book",
-        actionPayload: { createBook: { title: "失败样本", language: "zh" } },
+        actionPayload: { createBook: { title: "失败样本", language: "ko" } },
       }),
     });
 
@@ -3660,7 +3660,7 @@ describe("createStudioServer daemon lifecycle", () => {
         sessionKind: "book-create",
         actionSource: "button",
         requestedIntent: "create_book",
-        actionPayload: { createBook: { title: "雨夜账本", language: "zh" } },
+        actionPayload: { createBook: { title: "雨夜账本", language: "ko" } },
       }),
     });
     await vi.waitFor(async () => {
@@ -3943,7 +3943,7 @@ describe("createStudioServer daemon lifecycle", () => {
         sessionKind: "book-create",
         actionSource: "button",
         requestedIntent: "create_book",
-        actionPayload: { createBook: { title: "第一本书", language: "zh" } },
+        actionPayload: { createBook: { title: "第一本书", language: "ko" } },
       }),
     });
     await vi.waitFor(async () => {
@@ -3960,7 +3960,7 @@ describe("createStudioServer daemon lifecycle", () => {
         sessionKind: "book-create",
         actionSource: "button",
         requestedIntent: "create_book",
-        actionPayload: { createBook: { title: "第二本书", language: "zh" } },
+        actionPayload: { createBook: { title: "第二本书", language: "ko" } },
       }),
     });
 
@@ -4026,7 +4026,7 @@ describe("createStudioServer daemon lifecycle", () => {
         sessionKind: "book-create",
         actionSource: "button",
         requestedIntent: "create_book",
-        actionPayload: { createBook: { title, language: "zh" } },
+        actionPayload: { createBook: { title, language: "ko" } },
       }),
     });
 
@@ -4075,7 +4075,7 @@ describe("createStudioServer daemon lifecycle", () => {
         sessionKind: "book-create",
         actionSource: "button",
         requestedIntent: "create_book",
-        actionPayload: { createBook: { title: "并行验证", language: "zh" } },
+        actionPayload: { createBook: { title: "并行验证", language: "ko" } },
       }),
     });
     await vi.waitFor(async () => {
@@ -4202,7 +4202,7 @@ describe("createStudioServer daemon lifecycle", () => {
         sessionKind: "book-create",
         actionSource: "button",
         requestedIntent: "create_book",
-        actionPayload: { createBook: { title: "日志打标验证", language: "zh" } },
+        actionPayload: { createBook: { title: "日志打标验证", language: "ko" } },
       }),
     });
     await vi.waitFor(async () => {
@@ -6623,7 +6623,7 @@ describe("createStudioServer daemon lifecycle", () => {
     expect(noParent.status).toBe(404);
     expect(initSpinoffBookMock).not.toHaveBeenCalled();
 
-    loadBookConfigMock.mockResolvedValueOnce({ genre: "urban", language: "zh", platform: "tomato" });
+    loadBookConfigMock.mockResolvedValueOnce({ genre: "urban", language: "ko", platform: "tomato" });
     const ok = await app.request("http://localhost/api/v1/spinoff/init", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ title: "番外·林深往事", parentBookId: "memory-clinic", direction: "学生时代" }),
@@ -6641,7 +6641,7 @@ describe("createStudioServer daemon lifecycle", () => {
 
     const { createStudioServer } = await import("./server.js");
     const app = createStudioServer(cloneProjectConfig() as never, root);
-    loadBookConfigMock.mockResolvedValueOnce({ genre: "urban", language: "zh", platform: "tomato" });
+    loadBookConfigMock.mockResolvedValueOnce({ genre: "urban", language: "ko", platform: "tomato" });
 
     const response = await app.request("http://localhost/api/v1/spinoff/init", {
       method: "POST", headers: { "Content-Type": "application/json" },
@@ -6695,7 +6695,7 @@ describe("createStudioServer daemon lifecycle", () => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         filePath: uploaded.storedPath,
-        sourceLanguage: "zh",
+        sourceLanguage: "ko",
         targetLanguage: "en",
         title: "Rain Translation",
       }),

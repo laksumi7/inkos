@@ -19,7 +19,7 @@ describe("buildStudioBookConfig", () => {
         title: "测试书",
         genre: "xuanhuan",
         platform: "qidian",
-        language: "zh",
+        language: "ko",
         chapterWordCount: 2500,
         targetChapters: 120,
       },
@@ -30,7 +30,7 @@ describe("buildStudioBookConfig", () => {
       title: "测试书",
       genre: "xuanhuan",
       platform: "qidian",
-      language: "zh",
+      language: "ko",
       chapterWordCount: 2500,
       targetChapters: 120,
     });

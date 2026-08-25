@@ -15,7 +15,7 @@ const forecast: NarrativeForecast = {
   forecastId: "fc-20260715-120234",
   bookId: "雨账簿",
   createdAt: "2026-07-15T12:02:34.979Z",
-  language: "zh",
+  language: "ko",
   divergence: "主角是否立刻公开第三章发现的关键证据",
   horizon: 3,
   baseChapter: 3,
@@ -131,11 +131,11 @@ describe("NarrativeForecastPreview", () => {
   });
 
   it("builds explicit existing-tool instructions from structured ids", () => {
-    expect(buildNarrativeForecastSelectionInstruction(forecast.forecastId, "branch-2", "zh"))
+    expect(buildNarrativeForecastSelectionInstruction(forecast.forecastId, "branch-2", "ko"))
       .toContain(`select_narrative_branch`);
-    expect(buildNarrativeForecastSelectionInstruction(forecast.forecastId, "branch-2", "zh"))
+    expect(buildNarrativeForecastSelectionInstruction(forecast.forecastId, "branch-2", "ko"))
       .toContain(`${forecast.forecastId}`);
-    expect(buildNarrativeForecastSelectionInstruction(forecast.forecastId, "branch-2", "zh"))
+    expect(buildNarrativeForecastSelectionInstruction(forecast.forecastId, "branch-2", "ko"))
       .toContain("branch-2");
     expect(buildNarrativeForecastRecheckInstruction(forecast.forecastId, "en"))
       .toBe(`Call get_narrative_forecast for forecast ${forecast.forecastId} and report whether it is stale.`);

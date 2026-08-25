@@ -77,7 +77,7 @@ function baseBook(): BookConfig {
     status: "active",
     targetChapters: 60,
     chapterWordCount: 2200,
-    language: "zh",
+    language: "ko",
     createdAt: "2026-04-15T00:00:00.000Z",
     updatedAt: "2026-04-15T00:00:00.000Z",
   };
@@ -206,15 +206,15 @@ describe("Phase 5 consolidation — 7→5 sections, prompt contract", () => {
     const system = (chat.mock.calls[0]?.[0] as Array<{ content: string }>)[0]?.content ?? "";
 
     // Protagonist arc: authoritative home is roles
-    expect(system).toContain("主角弧线只写在 roles");
+    expect(system).toContain("The protagonist's arc lives only in roles");
     // World hard rules: authoritative home is story_frame.世界观底色
-    expect(system).toContain("世界铁律只写在 story_frame.世界观底色");
+    expect(system).toContain("world hard-rules live only in story_frame");
     // Rhythm principles: authoritative home is volume_map's closing paragraph
-    expect(system).toContain("节奏原则只写在 volume_map 最后一段");
+    expect(system).toContain("rhythm principles live only in the last paragraph of volume_map");
     // Era/setting guidance: weave into story_frame.世界观底色 for year-anchored
     // genres, omit entirely for others. NOT a separate current_state section.
-    expect(system).toContain("年代文");
-    expect(system).not.toContain("只写在 current_state");
+    expect(system).toContain("period fiction");
+    expect(system).not.toContain("only in current_state");
   });
 
   it("the prompt carries explicit per-section char budget markers (NO current_state budget)", async () => {
@@ -227,7 +227,7 @@ describe("Phase 5 consolidation — 7→5 sections, prompt contract", () => {
 
     expect(system).toContain("story_frame ≤ 3000 chars");
     expect(system).toContain("volume_map ≤ 5000 chars");
-    expect(system).toContain("roles 总 ≤ 8000 chars");
+    expect(system).toContain("roles ≤ 8000 chars total");
     expect(system).toContain("book_rules ≤ 1000 chars");
     expect(system).toContain("pending_hooks ≤ 2000 chars");
     // current_state budget is gone — it's not a section any more.
@@ -243,13 +243,13 @@ describe("Phase 5 consolidation — 7→5 sections, prompt contract", () => {
     const system = (chat.mock.calls[0]?.[0] as Array<{ content: string }>)[0]?.content ?? "";
 
     // Header renamed to signal the mix is legal
-    expect(system).toContain("节奏原则（具体化 + 通用）");
+    expect(system).toContain("(concrete + universal)");
     // Rule: at least 3 of 6 must be concretized to this book
-    expect(system).toContain("至少 3 条必须具体化到本书");
+    expect(system).toContain("At least 3 must be concretized for this book");
     // Universal principles are explicitly allowed as examples
-    expect(system).toContain("拒绝机械降神");
+    expect(system).toContain("no deus ex machina");
     // And the mix is explicitly called legal
-    expect(system).toContain("具体化 + 通用混合是合法的");
+    expect(system).toContain("A mix of concrete + universal is valid");
   });
 
   it("the English prompt also carries the 5-section / dedup / budget rules and rhythm universal allowance", async () => {
@@ -286,11 +286,11 @@ describe("Phase 5 consolidation — 7→5 sections, prompt contract", () => {
     await agent.generateFoundation(baseBook());
     const system = (chat.mock.calls[0]?.[0] as Array<{ content: string }>)[0]?.content ?? "";
 
-    expect(system).toContain("输出普通 Markdown");
-    expect(system).toContain("不要 YAML frontmatter");
-    expect(system).toMatch(/=== SECTION: book_rules ===[\s\S]*?## 主角/);
-    expect(system).toMatch(/=== SECTION: book_rules ===[\s\S]*?## 禁止事项/);
-    expect(system).not.toContain("只输出 YAML frontmatter 一块——零散文");
+    expect(system).toContain("ordinary Markdown");
+    expect(system).toContain("Do NOT output YAML frontmatter");
+    expect(system).toMatch(/=== SECTION: book_rules ===[\s\S]*?## Protagonist/);
+    expect(system).toMatch(/=== SECTION: book_rules ===[\s\S]*?## Prohibitions/);
+    
     expect(system).not.toContain("YAML only");
   });
 });
@@ -314,7 +314,7 @@ describe("Phase 5 consolidation — parser accepts 5-section output (current_sta
       .mockResolvedValue({ content: CONSOLIDATED_RESPONSE, usage: ZERO_USAGE });
 
     const out = await agent.generateFoundation(baseBook());
-    await agent.writeFoundationFiles(bookDir, out, false, "zh");
+    await agent.writeFoundationFiles(bookDir, out, false, "ko");
 
     // Architect output has empty currentState — there's no section to parse.
     expect(out.currentState.trim()).toBe("");
@@ -323,7 +323,7 @@ describe("Phase 5 consolidation — parser accepts 5-section output (current_sta
     // placeholder the fallback reader can detect.
     const onDisk = await readFile(join(bookDir, "story/current_state.md"), "utf-8");
     expect(isCurrentStateSeedPlaceholder(onDisk)).toBe(true);
-    expect(onDisk).toContain("建书时占位");
+    expect(onDisk).toContain("Seeded at book creation");
   });
 
   it("accepts section markers when the model emits them as Markdown headings", async () => {
@@ -338,7 +338,7 @@ describe("Phase 5 consolidation — parser accepts 5-section output (current_sta
     const out = await agent.generateFoundation(baseBook());
 
     expect(out.storyFrame).toContain("主题与基调");
-    expect(out.storyBible).toContain("兼容指针");
+    expect(out.storyBible).toContain("compat pointer");
     expect(out.volumeOutline).toContain("节奏原则");
     expect(out.bookRules).toContain("## 主角");
     expect(out.pendingHooks).toContain("H01");
@@ -470,7 +470,7 @@ describe("Phase 5 consolidation — readCurrentStateWithFallback derives initial
       .mockResolvedValue({ content: CONSOLIDATED_RESPONSE, usage: ZERO_USAGE });
 
     const out = await agent.generateFoundation(baseBook());
-    await agent.writeFoundationFiles(bookDir, out, false, "zh");
+    await agent.writeFoundationFiles(bookDir, out, false, "ko");
 
     const derived = await readCurrentStateWithFallback(bookDir, "(missing)");
     // Derived block should mention the role names and their Current_State text.

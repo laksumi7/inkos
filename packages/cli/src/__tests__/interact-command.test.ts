@@ -31,7 +31,7 @@ const {
       apiFormat: "chat",
       stream: false,
     },
-    language: "zh",
+    language: "ko",
   })),
   runAgentSessionMock: vi.fn(async () => ({
     responseText: "Agent response.",

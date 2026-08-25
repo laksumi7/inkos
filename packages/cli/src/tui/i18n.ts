@@ -272,7 +272,7 @@ function normalizeLocale(value: string | undefined): TuiLocale | undefined {
     return undefined;
   }
 
-  if (normalized.startsWith("zh")) {
+  if (normalized.startsWith("ko")) {
     return "zh-CN";
   }
 

@@ -8,7 +8,7 @@ import { createAndPersistBookSession, loadStoryGraph } from "@actalk/inkos-core"
 const INKOS_CONFIG = JSON.stringify({
   name: "test-project",
   version: "0.1.0",
-  language: "zh",
+  language: "ko",
   llm: { model: "test-model", provider: "anthropic" },
   notify: [],
 });

@@ -31,7 +31,7 @@ writeCommand
   .option("-q, --quiet", "Suppress console output")
   .option("--notify", "Send a notification to configured notify channels when the command finishes")
   .action(async (bookIdArg: string | undefined, opts) => {
-    let notifyLanguage: CliLanguage = "zh";
+    let notifyLanguage: CliLanguage = "ko";
     let notifyBookName: string | undefined;
     try {
       const root = findProjectRoot();
@@ -81,9 +81,7 @@ writeCommand
 
         if (result.status === "state-degraded") {
           if (!opts.json) {
-            log(language === "en"
-              ? "State repair required before continuing. Stopping batch."
-              : "需要先修复 state，已停止后续连写。");
+            log("State repair required before continuing. Stopping batch.");
           }
           break;
         }
@@ -137,7 +135,7 @@ writeCommand
   .option("--json", "Output JSON")
   .option("--notify", "Send a notification to configured notify channels when the command finishes")
   .action(async (args: ReadonlyArray<string>, opts) => {
-    let notifyLanguage: CliLanguage = "zh";
+    let notifyLanguage: CliLanguage = "ko";
     let notifyBookName: string | undefined;
     try {
       const root = findProjectRoot();

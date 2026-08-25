@@ -40,7 +40,7 @@ describe("PolisherAgent", () => {
     await agent.polishChapter({
       chapterContent: "原始正文。",
       chapterNumber: 7,
-      language: "zh",
+      language: "ko",
     });
 
     const messages = chatSpy.mock.calls[0]?.[0] as
@@ -49,17 +49,17 @@ describe("PolisherAgent", () => {
     const systemPrompt = messages?.[0]?.content ?? "";
 
     // Hard scope boundary.
-    expect(systemPrompt).toContain("润色边界");
-    expect(systemPrompt).toContain("禁止增删情节");
-    expect(systemPrompt).toContain("结构的事归 Reviewer");
+    expect(systemPrompt).toContain("Polish Boundary");
+    expect(systemPrompt).toContain("forbidden from adding or removing plot");
+    expect(systemPrompt).toContain("Structure belongs to the Reviewer");
     // File-layer 雷点 subset.
-    expect(systemPrompt).toContain("描写无效");
-    expect(systemPrompt).toContain("文笔华丽过度");
-    expect(systemPrompt).toContain("排版不规范");
+    expect(systemPrompt).toContain("Dead description");
+    expect(systemPrompt).toContain("Overwrought prose");
+    expect(systemPrompt).toContain("Bad formatting");
     // Hard text-layer rules.
-    expect(systemPrompt).toContain("3-5 行/段");
-    expect(systemPrompt).toContain("五感代入");
-    expect(systemPrompt).toContain("对话自然度");
+    expect(systemPrompt).toContain("3-5 lines each");
+    expect(systemPrompt).toContain("Sensory grounding");
+    expect(systemPrompt).toContain("Dialogue naturalness");
   });
 
   it("routes plot/structure findings to [polisher-note] lines instead of rewriting", async () => {
@@ -72,7 +72,7 @@ describe("PolisherAgent", () => {
     await agent.polishChapter({
       chapterContent: "原始正文。",
       chapterNumber: 7,
-      language: "zh",
+      language: "ko",
     });
 
     const messages = chatSpy.mock.calls[0]?.[0] as
@@ -93,7 +93,7 @@ describe("PolisherAgent", () => {
     await agent.polishChapter({
       chapterContent: "原始正文。",
       chapterNumber: 7,
-      language: "zh",
+      language: "ko",
       chapterMemo: {
         chapter: 7,
         goal: "陆焚拿回残刃",
@@ -108,8 +108,8 @@ describe("PolisherAgent", () => {
       | undefined;
     const userPrompt = messages?.[1]?.content ?? "";
 
-    expect(userPrompt).toContain("## 章节备忘（润色不得偏离此目标）");
-    expect(userPrompt).toContain("goal：陆焚拿回残刃");
+    expect(userPrompt).toContain("## Chapter Memo (do NOT let polish drift from this goal)");
+    expect(userPrompt).toContain("Goal: 陆焚拿回残刃");
   });
 
   it("returns polished content and flags 'changed' when output differs", async () => {
@@ -122,7 +122,7 @@ describe("PolisherAgent", () => {
     const out = await agent.polishChapter({
       chapterContent: "原始正文。",
       chapterNumber: 1,
-      language: "zh",
+      language: "ko",
     });
 
     expect(out.polishedContent).toBe("润色后的正文。");
@@ -139,7 +139,7 @@ describe("PolisherAgent", () => {
     const out = await agent.polishChapter({
       chapterContent: "原始正文。",
       chapterNumber: 1,
-      language: "zh",
+      language: "ko",
     });
 
     expect(out.polishedContent).toBe("原始正文。");
@@ -156,7 +156,7 @@ describe("PolisherAgent", () => {
     const out = await agent.polishChapter({
       chapterContent: "原始正文。",
       chapterNumber: 1,
-      language: "zh",
+      language: "ko",
     });
 
     expect(out.polishedContent).toBe("润色后的正文。");
@@ -181,9 +181,9 @@ describe("PolisherAgent", () => {
       | undefined;
     const systemPrompt = messages?.[0]?.content ?? "";
 
-    expect(systemPrompt).toContain("Polisher Scope");
-    expect(systemPrompt).toContain("FORBIDDEN from adding or removing plot beats");
-    expect(systemPrompt).toContain("Ineffective description");
+    expect(systemPrompt).toContain("Polish Boundary");
+    expect(systemPrompt).toContain("forbidden from adding or removing plot");
+    expect(systemPrompt).toContain("Dead description");
     expect(systemPrompt).toContain("Dialogue naturalness");
   });
 });

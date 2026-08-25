@@ -239,7 +239,7 @@ describe("short fiction resume + failure marker (C2)", () => {
     });
 
     const warning = await readFile(join(root, "shorts", "elevator", "reviews", "draft-v002-warning.md"), "utf-8");
-    expect(warning).toContain("第二轮改稿未采用");
+    expect(warning).toContain("Second revision not adopted");
     const finalJson = JSON.parse(await readFile(join(root, "shorts", "elevator", "final", "short-story.json"), "utf-8"));
     expect(finalJson.chapters.every((chapter: { content: string }) => chapter.content.length > 0)).toBe(true);
   });

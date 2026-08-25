@@ -213,7 +213,7 @@ describe("agent tools language wiring (en parity)", () => {
   });
 
   it("lets an explicit shortRun.language=en override the zh session default in the confirmation payload", async () => {
-    const result = await createProposeActionTool("zh").execute("propose-short-zh-en", {
+    const result = await createProposeActionTool("ko").execute("propose-short-zh-en", {
       action: "short_run",
       instruction: "用户在中文对话里要求写一篇英文办公室悬疑短篇",
       shortRun: {
@@ -238,7 +238,7 @@ describe("agent tools language wiring (en parity)", () => {
   });
 
   it("does not inject a zh charsPerChapter default when a zh session confirms an en short", async () => {
-    const result = await createProposeActionTool("zh").execute("propose-short-zh-en-no-length", {
+    const result = await createProposeActionTool("ko").execute("propose-short-zh-en-no-length", {
       action: "short_run",
       instruction: "用户在中文对话里要求写一篇英文短篇，未指定每章字数",
       shortRun: {
@@ -255,7 +255,7 @@ describe("agent tools language wiring (en parity)", () => {
 
     const pipeline = contextPipeline({ createAgentContext: vi.fn(() => ({})) });
     const tool = createShortFictionRunTool(pipeline as never, root, {
-      language: "zh",
+      language: "ko",
       actionPayload: { shortRun } as any,
     });
     await tool.execute("short-zh-en-no-length", { direction: "fallback direction" } as any);
@@ -266,7 +266,7 @@ describe("agent tools language wiring (en parity)", () => {
   });
 
   it("documents in the shortRun.language schema that the output language may differ from the conversation language", () => {
-    const parameters = createProposeActionTool("zh").parameters as any;
+    const parameters = createProposeActionTool("ko").parameters as any;
     const description = parameters.properties.shortRun.properties.language.description as string;
     expect(description).toMatch(/output language/i);
     expect(description).toMatch(/differ from the conversation language/i);
@@ -275,7 +275,7 @@ describe("agent tools language wiring (en parity)", () => {
   it("lets the confirmed short payload override the project language", async () => {
     const pipeline = contextPipeline({ createAgentContext: vi.fn(() => ({})) });
     const tool = createShortFictionRunTool(pipeline as never, root, {
-      language: "zh",
+      language: "ko",
       actionPayload: {
         shortRun: {
           direction: "an English office thriller",
@@ -397,21 +397,21 @@ describe("agent tools language wiring (en parity)", () => {
     const enEdit = await createPlayEditTool(root, "play-none", "en").execute("play-edit-en", {} as any);
     expect(toolText(enEdit)).toContain("no interactive world to edit");
     const zhEdit = await createPlayEditTool(root, "play-none").execute("play-edit-zh", {} as any);
-    expect(toolText(zhEdit)).toContain("还没有可编辑的互动世界");
+    expect(toolText(zhEdit)).toContain("There is no interactive world to edit yet");
 
     const enStep = await createPlayStepTool(pipeline as never, root, "play-none", { language: "en" })
       .execute("play-step-en", { input: "look around" } as any);
     expect(toolText(enStep)).toContain("no interactive world to advance");
     const zhStep = await createPlayStepTool(pipeline as never, root, "play-none")
       .execute("play-step-zh", { input: "观察四周" } as any);
-    expect(toolText(zhStep)).toContain("还没有可推进的互动世界");
+    expect(toolText(zhStep)).toContain("There is no interactive world to advance yet");
 
     const enRevise = await createPlayReviseTool(pipeline as never, root, "play-none", { language: "en" })
       .execute("play-revise-en", { action: "regenerate_last" } as any);
     expect(toolText(enRevise)).toContain("no interactive world to redo");
     const zhRevise = await createPlayReviseTool(pipeline as never, root, "play-none")
       .execute("play-revise-zh", { action: "regenerate_last" } as any);
-    expect(toolText(zhRevise)).toContain("还没有可重做的互动世界");
+    expect(toolText(zhRevise)).toContain("no interactive world to redo");
   });
 
   it("uses the play world language for play_edit and play_revise runtime feedback", async () => {

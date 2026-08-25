@@ -277,8 +277,7 @@ export function formatResultCard(content: string, intent?: string): string {
 }
 
 export function intentToBadge(intent: string, locale: TuiLocale = resolveTuiLocale()): string {
-  const labels = locale === "en"
-    ? {
+  const labels = {
         write_next: " WRITE ",
         revise_chapter: " REVISE ",
         rewrite_chapter: " REWRITE ",
@@ -291,20 +290,6 @@ export function intentToBadge(intent: string, locale: TuiLocale = resolveTuiLoca
         rename_entity: " RENAME ",
         patch_chapter_text: " PATCH ",
         edit_truth: " TRUTH ",
-      }
-    : {
-        write_next: " 写作 ",
-        revise_chapter: " 修订 ",
-        rewrite_chapter: " 重写 ",
-        update_focus: " 焦点 ",
-        explain_status: " 状态 ",
-        explain_failure: " 调试 ",
-        pause_book: " 暂停 ",
-        list_books: " 作品 ",
-        select_book: " 选择 ",
-        rename_entity: " 改名 ",
-        patch_chapter_text: " 修补 ",
-        edit_truth: " 真相 ",
       };
   const backgrounds: Record<string, string> = {
     write_next: bgMagenta,
@@ -441,8 +426,7 @@ function formatElapsed(ms: number): string {
 }
 
 export function buildStyledHelpSections(locale: TuiLocale = resolveTuiLocale()): StyledHelpSection[] {
-  if (locale === "en") {
-    return [
+  return [
       {
         title: "Writing",
         commands: [
@@ -472,52 +456,13 @@ export function buildStyledHelpSections(locale: TuiLocale = resolveTuiLocale()):
         ],
       },
     ];
-  }
-
-  return [
-    {
-      title: "写作",
-      commands: [
-        ["/write", "完整跑一轮下一章写作"],
-        ["/rewrite <n>", "从头重写第 N 章"],
-      ],
-    },
-    {
-      title: "导航",
-      commands: [
-        ["/books", "让 agent 列出作品"],
-        ["/status", "查看当前状态"],
-      ],
-    },
-    {
-      title: "控制",
-      commands: [
-        ["/focus <text>", "更新当前焦点"],
-      ],
-    },
-    {
-      title: "会话",
-      commands: [
-        ["/clear", "清空当前屏幕"],
-        ["/help", "显示帮助"],
-        ["/quit", "退出 InkOS TUI"],
-      ],
-    },
-  ];
 }
 
 function buildHelpFooter(locale: TuiLocale): { readonly title: string; readonly examples: readonly string[] } {
-  if (locale === "en") {
-    return {
+  return {
       title: "Use slash commands for actions:",
       examples: ['"/write" "/rewrite 3" "/pause" "/rename Lin Jin => Zhang San"'],
     };
-  }
-
-  return {
-    title: "执行动作请使用 slash 命令：",
-    examples: ['"/write" "/rewrite 3" "/pause" "/rename 林烬 => 张三"'],
-  };
 }
 
 function localizeThemeLabel(label: string, locale: TuiLocale): string {

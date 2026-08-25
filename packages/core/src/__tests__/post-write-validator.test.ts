@@ -14,7 +14,7 @@ import { BookRulesSchema } from "../models/book-rules.js";
 const baseProfile: GenreProfile = {
   id: "test",
   name: "测试",
-  language: "zh",
+  language: "ko",
   chapterTypes: [],
   fatigueWords: [],
   pacingRule: "",
@@ -141,7 +141,7 @@ describe("validatePostWrite", () => {
       content: string,
       genreProfile: GenreProfile,
       bookRules: null,
-      languageOverride?: "zh" | "en",
+      languageOverride?: "ko" | "en",
     ) => ReadonlyArray<PostWriteViolation>;
 
     const result = validateWithLanguage(content, baseProfile, null, "en");
@@ -228,8 +228,8 @@ describe("validatePostWrite", () => {
     ].join("\n\n");
 
     const result = validatePostWrite(content, baseProfile, null);
-    expect(findRule(result, "段落过碎")).toBeDefined();
-    expect(findRule(result, "段落过碎")?.severity).toBe("warning");
+    expect(findRule(result, "Paragraph fragmentation")).toBeDefined();
+    expect(findRule(result, "Paragraph fragmentation")?.severity).toBe("warning");
   });
 
   it("detects runs of consecutive short paragraphs", () => {
@@ -242,8 +242,8 @@ describe("validatePostWrite", () => {
     ].join("\n\n");
 
     const result = validatePostWrite(content, baseProfile, null);
-    expect(findRule(result, "连续短段")).toBeDefined();
-    expect(findRule(result, "连续短段")?.severity).toBe("warning");
+    expect(findRule(result, "Consecutive short paragraphs")).toBeDefined();
+    expect(findRule(result, "Consecutive short paragraphs")?.severity).toBe("warning");
   });
 
   it("detects book-level prohibitions", () => {
@@ -303,9 +303,9 @@ describe("validatePostWrite", () => {
       "屋里很冷。",
     ].join("\n\n");
 
-    const result = detectParagraphLengthDrift(current, recent, "zh");
-    expect(findRule(result, "段落密度漂移")).toBeDefined();
-    expect(findRule(result, "段落密度漂移")?.severity).toBe("warning");
+    const result = detectParagraphLengthDrift(current, recent, "ko");
+    expect(findRule(result, "Paragraph density drift")).toBeDefined();
+    expect(findRule(result, "Paragraph density drift")?.severity).toBe("warning");
   });
 
   it("exposes paragraph shape warnings for final-stage reuse", () => {
@@ -318,9 +318,9 @@ describe("validatePostWrite", () => {
       "屋里很冷。",
     ].join("\n\n");
 
-    const result = detectParagraphShapeWarnings(current, "zh");
-    expect(findRule(result, "段落过碎")).toBeDefined();
-    expect(findRule(result, "连续短段")).toBeDefined();
+    const result = detectParagraphShapeWarnings(current, "ko");
+    expect(findRule(result, "Paragraph fragmentation")).toBeDefined();
+    expect(findRule(result, "Consecutive short paragraphs")).toBeDefined();
   });
 
   it("detects duplicate chapter titles", () => {
@@ -337,7 +337,7 @@ describe("validatePostWrite", () => {
     const result = resolveDuplicateTitle(
       "回声",
       ["旧路", "回声"],
-      "zh",
+      "ko",
       {
         content: "塔楼里的铜铃只响了一声，风从缺口灌进来，守夜人没有回头。",
       },
@@ -351,7 +351,7 @@ describe("validatePostWrite", () => {
     const result = resolveDuplicateTitle(
       "名单未落",
       ["名单之前", "名单之后", "名单还在"],
-      "zh",
+      "ko",
       {
         content: "塔楼里的铜铃只响了一声，守夜人没有回头，风从缺口灌进来。",
       },

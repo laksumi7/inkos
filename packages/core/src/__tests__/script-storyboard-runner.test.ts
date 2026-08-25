@@ -35,7 +35,7 @@ describe("storyboard creation runner", () => {
       _client: unknown,
       _model: string,
       input: { projectId: string; title: string },
-      options?: { language?: "zh" | "en" },
+      options?: { language?: "ko" | "en" },
     ) => {
       const en = options?.language === "en";
       return Promise.resolve({
@@ -170,11 +170,11 @@ describe("storyboard creation runner", () => {
       content: [
         "# 监控里没有他",
         "",
-        "## 人物",
+        "## Characters",
         "- 夜班员",
         "- 陌生人",
         "",
-        "## 剧本正文",
+        "## Script",
         "便利店。暴雨。",
         "陌生人推门。",
         "夜班员终于发现监控时间轴被店长远程覆盖。",
@@ -202,12 +202,12 @@ describe("storyboard creation runner", () => {
       role: "assistant",
       content: expect.stringContaining("便利店。暴雨。"),
     });
-    expect(continuationMessages.at(-1)?.content).toContain("只输出缺失的后续内容");
+    expect(continuationMessages.at(-1)?.content).toContain("continuation");
     const recoveryMessages = chatCompletionMock.mock.calls[2]?.[2] as ReadonlyArray<{
       role: string;
       content: string;
     }>;
-    expect(recoveryMessages[0]?.content).toContain("恢复唯一一份规范生产文档");
+    expect(recoveryMessages[0]?.content).toContain("recover one canonical production document");
 
     const script = await readFile(join(root, result.scriptPath), "utf-8");
     expect(script).toContain("便利店。暴雨。");
@@ -222,14 +222,14 @@ describe("storyboard creation runner", () => {
     chatCompletionMock.mockResolvedValueOnce({
       content: [
         "# 重复剧本",
-        "## 人物",
+        "## Characters",
         "甲",
-        "## 剧本正文",
+        "## Script",
         "第一版。",
         "# 重复剧本",
-        "## 人物",
+        "## Characters",
         "甲",
-        "## 剧本正文",
+        "## Script",
         "第二版。",
       ].join("\n"),
       usage: { promptTokens: 1, completionTokens: 1, totalTokens: 2 },
@@ -241,7 +241,7 @@ describe("storyboard creation runner", () => {
       title: "重复剧本",
       instruction: "写完整剧本。",
       projectId: "duplicate-script",
-    })).rejects.toThrow("且仅返回一份");
+    })).rejects.toThrow("exactly one `## Characters`");
     await expect(access(join(root, "dramas/duplicate-script/status.json"))).rejects.toThrow();
   });
 
@@ -266,7 +266,7 @@ describe("storyboard creation runner", () => {
       title: "停电后的第三声敲门",
       instruction: "五分钟单场景现实悬疑短剧。",
       projectId: "third-knock",
-    })).rejects.toThrow("且仅返回一份 `## 人物`");
+    })).rejects.toThrow("did not return exactly one `## Characters`");
 
     await expect(stat(join(root, "dramas/third-knock/script.md"))).rejects.toMatchObject({
       code: "ENOENT",
@@ -321,7 +321,7 @@ describe("storyboard creation runner", () => {
       const prompt = messages[1]!.content;
       expect(prompt).toContain(`第${index + 1}集`);
       expect(prompt).toContain("总计 81 镜");
-      expect(prompt).toContain(`（${index + 1}/3）`);
+      expect(prompt).toContain(`(${index + 1}/3)`);
       if (index > 0) expect(prompt).not.toContain("第一集完整正文");
       if (index < 2) expect(prompt).not.toContain("第三集完整正文");
     }
@@ -380,7 +380,7 @@ describe("storyboard creation runner", () => {
     expect(prompts[2]).toContain("第一集钩子唯一正文");
     expect(prompts[3]).toContain("第三场唯一正文");
     expect(prompts[5]).toContain("第二集钩子唯一正文");
-    expect(prompts.join("\n")).toContain("全局镜头上限不是本次镜头数");
+    expect(prompts.join("\n")).toContain("The global shot cap is NOT the shot count for this call");
     for (const call of chatCompletionMock.mock.calls) {
       expect(call[3]).toMatchObject({ maxTokens: 18_000 });
     }
@@ -476,7 +476,7 @@ describe("storyboard creation runner", () => {
     expect(result).toMatchObject({
       storyGraphPath: "interactive-films/shengshi-ledger/story-graph.json",
     });
-    await expect(readFile(join(root, result.specPath), "utf-8")).resolves.toContain("互动影游创作规格");
+    await expect(readFile(join(root, result.specPath), "utf-8")).resolves.toContain("Interactive Film Creation Spec");
     await expect(readFile(join(root, result.storyTreePath), "utf-8")).resolves.toContain("N1 入宫查账");
     await expect(readFile(join(root, result.flagsPath), "utf-8")).resolves.toContain("trust_guard");
     await expect(readFile(join(root, result.scriptPath), "utf-8")).resolves.toContain("节点 N1");

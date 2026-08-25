@@ -29,7 +29,7 @@ describe("pickValidValue", () => {
 
 describe("defaultChapterWordsForLanguage", () => {
   it("uses 3000 for chinese projects and 2000 for english projects", () => {
-    expect(defaultChapterWordsForLanguage("zh")).toBe("3000");
+    expect(defaultChapterWordsForLanguage("ko")).toBe("3000");
     expect(defaultChapterWordsForLanguage("en")).toBe("2000");
   });
 });
@@ -44,7 +44,7 @@ describe("platformOptionsForLanguage", () => {
 
 describe("book create form", () => {
   it("starts with sensible defaults for chinese projects", () => {
-    expect(defaultBookCreateForm("zh")).toEqual({
+    expect(defaultBookCreateForm("ko")).toEqual({
       title: "",
       genre: "",
       platform: "tomato",
@@ -56,7 +56,7 @@ describe("book create form", () => {
 
   it("requires title, genre, brief, and positive numeric targets before creating", () => {
     const ready = {
-      ...defaultBookCreateForm("zh"),
+      ...defaultBookCreateForm("ko"),
       title: "夜港账本",
       genre: "都市悬疑",
       brief: "近未来港口城，主角查账洗白。",
@@ -76,11 +76,11 @@ describe("book create form", () => {
       targetChapters: "120",
       chapterWordCount: "2600",
       brief: " 主角查账洗白，旧案回潮。 ",
-    }, "zh")).toEqual({
+    }, "ko")).toEqual({
       title: "夜港账本",
       genre: "都市悬疑",
       platform: "qidian",
-      language: "zh",
+      language: "ko",
       targetChapters: 120,
       chapterWordCount: 2600,
       blurb: "主角查账洗白，旧案回潮。",
@@ -271,7 +271,7 @@ describe("buildCreationDraftSummary", () => {
       volumeOutline: "卷一先查账，再暴露港口旧案。",
       missingFields: ["supportingCast"],
       readyToCreate: false,
-    }, "zh");
+    }, "ko");
 
     expect(stages.map((stage) => ({
       key: stage.key,
@@ -330,7 +330,7 @@ describe("buildCreationDraftSummary", () => {
       nextQuestion: "卷一先查账还是先砸场？",
       missingFields: ["targetChapters"],
       readyToCreate: false,
-    }, "zh")).toEqual([
+    }, "ko")).toEqual([
       { key: "title", label: "书名", value: "夜港账本" },
       { key: "worldPremise", label: "世界观", value: "近未来港口城，账本牵出多方势力。" },
       { key: "protagonist", label: "主角", value: "林砚，水货账房出身，擅长记账和看人。" },

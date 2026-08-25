@@ -6,7 +6,7 @@ import { countChapterLength } from "../utils/length-metrics.js";
 const defaultGenreProfile: GenreProfile = {
   name: "测试",
   id: "test",
-  language: "zh",
+  language: "ko",
   chapterTypes: [],
   fatigueWords: [],
   numericalSystem: true,
@@ -21,7 +21,7 @@ function callParseOutput(
   chapterNumber: number,
   content: string,
   genreProfile: GenreProfile = defaultGenreProfile,
-  countingMode: "zh_chars" | "en_words" = "zh_chars",
+  countingMode: "ko_chars" | "en_words" = "ko_chars",
 ): ParsedWriterOutput {
   return parseWriterOutput(chapterNumber, content, genreProfile, countingMode);
 }
@@ -86,7 +86,7 @@ describe("WriterAgent parseOutput", () => {
     const result = callParseOutput(1, fullOutput);
     const expectedContent =
       "陈风站在悬崖边，俯视着脚下的万丈深渊。\n一股强烈的吸力从深渊中传来，仿佛有什么东西在召唤他。";
-    expect(result.wordCount).toBe(countChapterLength(expectedContent, "zh_chars"));
+    expect(result.wordCount).toBe(countChapterLength(expectedContent, "ko_chars"));
   });
 
   // -------------------------------------------------------------------------

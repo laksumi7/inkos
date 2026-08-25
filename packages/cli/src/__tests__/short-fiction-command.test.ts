@@ -31,7 +31,7 @@ describe("short command", () => {
     const languageOption = run?.options.find((option) => option.long === "--lang");
     const lengthOption = run?.options.find((option) => option.long === "--chars");
 
-    expect(languageOption?.defaultValue).toBe("zh");
+    expect(languageOption?.defaultValue).toBe("ko");
     expect(lengthOption?.defaultValue).toBeUndefined();
   });
 

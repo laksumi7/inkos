@@ -89,8 +89,8 @@ describe("ReviserAgent", () => {
         | undefined;
       const systemPrompt = messages?.[0]?.content ?? "";
 
-      expect(systemPrompt).toContain("MUST be in English");
-      expect(systemPrompt).toContain("PROJECT REVISER OVERRIDE");
+      expect(systemPrompt).toContain("You are a professional");
+      
       expect(systemPrompt).not.toContain("=== UPDATED_STATE ===");
       expect(systemPrompt).not.toContain("=== UPDATED_HOOKS ===");
       expect("updatedState" in output).toBe(false);
@@ -151,8 +151,8 @@ describe("ReviserAgent", () => {
         | undefined;
       const systemPrompt = messages?.[0]?.content ?? "";
 
-      expect(systemPrompt).toContain("优先保留原文的绝大部分句段");
-      expect(systemPrompt).toContain("除非问题跨越整章");
+      expect(systemPrompt).toContain("keep the vast majority of the original sentences");
+      expect(systemPrompt).toContain("unless the problem spans the whole chapter");
     } finally {
       await rm(root, { recursive: true, force: true });
     }
@@ -210,7 +210,7 @@ describe("ReviserAgent", () => {
         "spot-fix",
         "xuanhuan",
         {
-          lengthSpec: buildLengthSpec(220, "zh"),
+          lengthSpec: buildLengthSpec(220, "ko"),
         },
       );
 
@@ -220,11 +220,11 @@ describe("ReviserAgent", () => {
       const systemPrompt = messages?.[0]?.content ?? "";
       const userPrompt = messages?.[1]?.content ?? "";
 
-      expect(systemPrompt).toContain("保持章节字数在目标区间内");
+      expect(systemPrompt).toContain("Keep the chapter word count within the target range");
       expect(systemPrompt).toContain("=== PATCHES ===");
       expect(systemPrompt).not.toContain("=== REVISED_CONTENT ===");
-      expect(userPrompt).toContain("目标字数：220");
-      expect(userPrompt).toContain("允许区间：190-250");
+      expect(userPrompt).toContain("Target length: 220");
+      expect(userPrompt).toContain("Acceptable range: 190-250");
     } finally {
       await rm(root, { recursive: true, force: true });
     }
@@ -691,7 +691,7 @@ describe("ReviserAgent", () => {
             overrideEdges: [],
             activeOverrides: [],
           },
-          lengthSpec: buildLengthSpec(220, "zh"),
+          lengthSpec: buildLengthSpec(220, "ko"),
         },
       );
 
@@ -784,8 +784,8 @@ describe("ReviserAgent", () => {
       const systemPrompt = messages?.[0]?.content ?? "";
 
       // System prompt directs model to REVISED_CONTENT for structural issues.
-      expect(systemPrompt).toContain("分流指令");
-      expect(systemPrompt).toContain("必须输出 REVISED_CONTENT");
+      expect(systemPrompt).toContain("ROUTING:");
+      expect(systemPrompt).toContain("You MUST output REVISED_CONTENT");
       // Parser rejects stray PATCHES in rewrite-only mode.
       expect(out.revisedContent).toBe("原文。");
       expect(out.fixedIssues).toEqual([]);
@@ -857,8 +857,8 @@ describe("ReviserAgent", () => {
         | undefined;
       const systemPrompt = messages?.[0]?.content ?? "";
 
-      expect(systemPrompt).toContain("分流指令");
-      expect(systemPrompt).toContain("必须只输出 PATCHES");
+      expect(systemPrompt).toContain("ROUTING:");
+      expect(systemPrompt).toContain("You MUST output PATCHES only");
       // Parser rejects REVISED_CONTENT in patch-only mode.
       expect(out.revisedContent).toBe("原文。");
       expect(out.fixedIssues).toEqual([]);

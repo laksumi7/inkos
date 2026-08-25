@@ -31,7 +31,7 @@ describe("translation runner", () => {
   it("translates pending segments, persists review report, and resumes without duplicate model calls", async () => {
     const created = await createTranslationProjectFromFile(root, {
       filePath: "inputs/book.md",
-      sourceLanguage: "zh",
+      sourceLanguage: "ko",
       targetLanguage: "en",
     });
     const translateSegments = vi.fn<TranslationModelPort["translateSegments"]>(async ({ segments }) => ({

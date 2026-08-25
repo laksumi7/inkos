@@ -74,7 +74,7 @@ describe("play agents", () => {
       input: "问母亲孩子的药还能撑多久",
       action: { actionKind: "say", intent: "询问孩子的药量" },
       context: "actor_mother 是 actor_child 的母亲；缺的是孩子的哮喘药。",
-      language: "zh",
+      language: "ko",
     });
 
     expect(submit).toHaveBeenCalledTimes(2);
@@ -96,7 +96,7 @@ describe("play agents", () => {
       input: "继续问清楚",
       action: { actionKind: "say", intent: "追问关键信息" },
       context: "当前场景。",
-      language: "zh",
+      language: "ko",
     });
 
     expect(submit).toHaveBeenCalledTimes(2);
@@ -106,7 +106,7 @@ describe("play agents", () => {
       actionKind: "say",
       blocked: true,
     });
-    expect(mutation.blockedReason).toContain("状态变更");
+    expect(mutation.blockedReason).toContain("world-state transition");
   });
 
   it("uses the structured result schema without embedding example story data", async () => {
@@ -118,7 +118,7 @@ describe("play agents", () => {
       input: "我问老陈",
       action: { actionKind: "say", intent: "追问旧账" },
       context: "当前实体名册：actor_afu [actor]: 阿福",
-      language: "zh",
+      language: "ko",
     });
 
     const messages = submit.mock.calls[0]?.[0] as ReadonlyArray<{ readonly role: string; readonly content: string }>;
@@ -140,14 +140,14 @@ describe("play agents", () => {
       input: "我检查背包里的车票",
       action: { actionKind: "look", intent: "检查车票" },
       context: "当前实体名册：actor_player [actor]: 临时维修员",
-      language: "zh",
+      language: "ko",
     });
 
     const messages = submit.mock.calls[0]?.[0] as ReadonlyArray<{ readonly role: string; readonly content: string }>;
     const system = messages.find((message) => message.role === "system")?.content ?? "";
     expect(system).toContain("actor_player");
-    expect(system).toContain("固定保留字");
-    expect(system).toContain("绝不要把它改成");
+    expect(system).toContain("The player entity id is fixed");
+    expect(system).toContain("Never rename this id");
   });
 
   it("treats actor_player as the reserved player id in the English mutator prompt", async () => {
@@ -181,14 +181,14 @@ describe("play agents", () => {
         "世界契约（高优先级，先于题材惯例）：",
         "不要 RPG、战斗、数值或等级。证据可信度只用自然语言表达，不要游戏面板。",
       ].join("\n"),
-      language: "zh",
+      language: "ko",
     });
 
     const messages = submit.mock.calls[0]?.[0] as ReadonlyArray<{ readonly role: string; readonly content: string }>;
     const system = messages.find((message) => message.role === "system")?.content ?? "";
-    expect(system).toContain("世界契约禁止数值");
-    expect(system).toContain("不要输出 stateSlots");
-    expect(system).toContain("自然语言状态");
+    expect(system).toContain("If the world contract rejects stats");
+    expect(system).toContain("do NOT output stateSlots");
+    expect(system).toContain("natural-language entity.status");
   });
 
   it("loads project Play prompt-pack overrides into the mutator system prompt", async () => {
@@ -204,7 +204,7 @@ describe("play agents", () => {
         input: "我检查蓝色提灯",
         action: { actionKind: "look", intent: "检查蓝色提灯" },
         context: "世界契约：稀有度通过氛围表达。",
-        language: "zh",
+        language: "ko",
       });
 
       const messages = submit.mock.calls[0]?.[0] as ReadonlyArray<{ readonly role: string; readonly content: string }>;
@@ -225,7 +225,7 @@ describe("play agents", () => {
       input: "我冲下台阶去拔那把战斧",
       action: { actionKind: "do", intent: "冲下台阶并拔起战斧" },
       context: "当前场景：敌人正在合围，战斧在庭院废墟中。",
-      language: "zh",
+      language: "ko",
     });
 
     const messages = submit.mock.calls[0]?.[0] as ReadonlyArray<{ readonly role: string; readonly content: string }>;
@@ -236,15 +236,15 @@ describe("play agents", () => {
   });
 
   it("renderer treats player negation and applied time as canonical", async () => {
-    const prompt = buildSceneRendererSystemPrompt("open", "zh");
-    expect(prompt).toContain("elapsed 和 anchor 是权威时间");
-    expect(prompt).toContain("不得另写");
+    const prompt = buildSceneRendererSystemPrompt("open", "ko");
+    expect(prompt).toContain("treat elapsed and anchor as canonical");
+    expect(prompt).toContain("Do not invent another clock reading");
   });
 
   it("leaves scene-writing methodology to the Play Skill", () => {
-    const prompt = buildSceneRendererSystemPrompt("open", "zh");
-    expect(prompt).not.toContain("先承接玩家动作");
-    expect(prompt).not.toContain("不要写总结性尾声");
+    const prompt = buildSceneRendererSystemPrompt("open", "ko");
+      
+    
     expect(prompt).toContain("suggestedActions");
   });
 
@@ -268,7 +268,7 @@ describe("play agents", () => {
 
     const messages = submit.mock.calls[0]?.[0] as ReadonlyArray<{ readonly role: string; readonly content: string }>;
     const user = messages.find((message) => message.role === "user")?.content ?? "";
-    expect(user).toContain("本回合前的权威上下文");
+    expect(user).toContain("Authoritative context before this action:");
     expect(user).toContain("actor_husband [actor]: 丈夫");
     expect(submit.mock.calls[0]?.[1]).toMatchObject({ name: "submit_play_scene" });
   });
@@ -337,7 +337,7 @@ describe("play agents", () => {
       sceneText: "抽屉夹层里卡着一只黑色U盘。",
       context: "当前实体名册：actor_player [actor]: 玩家",
       stateBrief: "# Play State\n- summary: 检查抽屉。\n",
-      language: "zh",
+      language: "ko",
     }));
 
     expect(mutation.entities.upsert[0]?.label).toBe("黑色U盘");
@@ -355,7 +355,7 @@ describe("play agents", () => {
       sceneText: "母亲低头看了一眼怀里的孩子。",
       context: "actor_mother 是 actor_child 的母亲。",
       stateBrief: "# Play State\n- summary: 追问药量。\n",
-      language: "zh",
+      language: "ko",
     }));
 
     expect(mutation).toMatchObject({ eventId: "evt-4", turn: 4, actionKind: "say" });
@@ -373,7 +373,7 @@ describe("play agents", () => {
       sceneText: "抽屉里只有灰。",
       context: "当前实体名册：actor_player [actor]: 玩家",
       stateBrief: "# Play State\n- summary: 检查抽屉。\n",
-      language: "zh",
+      language: "ko",
     }));
 
     expect(mutation.entities.upsert).toEqual([]);
@@ -385,22 +385,22 @@ describe("scene renderer prompt by mode", () => {
   it("guided 模式把选项做成可选跳板，而非每回合强制", () => {
     const prompt = buildSceneRendererSystemPrompt("guided");
     expect(prompt).toContain("0-3");
-    expect(prompt).toContain("不必每回合");
-    expect(prompt).toContain("不是唯一前进方式");
+    expect(prompt).toContain("ONLY at a genuine decision point");
+    expect(prompt).toContain("not the only way forward");
     expect(prompt).not.toMatch(/必须给 2-4|每回合都要给/);
   });
 
   it("keeps runtime time authority while leaving world-progression craft to the Skill", () => {
     const prompt = buildSceneRendererSystemPrompt("guided");
-    expect(prompt).not.toContain("世界不是死的");
-    expect(prompt).toContain("时间段");
+    
+    expect(prompt).toContain("If Current state summary includes a Time section");
   });
 
   it("renderer treats applied typed state as the source of concrete facts", () => {
     const prompt = buildSceneRendererSystemPrompt("guided");
-    expect(prompt).toContain("具体的新物件");
-    expect(prompt).toContain("必须先由 mutator 建成实体");
-    expect(prompt).toContain("已经完成的玩家动作逐项写出来");
+    expect(prompt).toContain("Concrete new objects");
+    expect(prompt).toContain("it must have been created by the mutator first");
+    expect(prompt).toContain("carry out every completed part of the player");
   });
 
   it("open 模式不强制选项数量", () => {

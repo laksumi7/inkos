@@ -40,7 +40,7 @@ vi.mock("../localization.js", () => ({
   formatWriteNextProgress: vi.fn(() => "progress"),
   formatWriteNextResultLines: vi.fn(() => ["ok"]),
   formatWriteNextComplete: vi.fn(() => "done"),
-  resolveCliLanguage: vi.fn(() => "zh"),
+  resolveCliLanguage: vi.fn(() => "ko"),
 }));
 
 describe("inkos write next review mode", () => {
@@ -59,7 +59,7 @@ describe("inkos write next review mode", () => {
 
   it("passes book-level reviewMode into the pipeline config", async () => {
     loadBookConfigMock.mockResolvedValue({
-      language: "zh",
+      language: "ko",
       writing: { reviewMode: "manual" },
     });
     loadConfigMock.mockResolvedValue({
@@ -79,7 +79,7 @@ describe("inkos write next review mode", () => {
   });
 
   it("falls back to the project-level reviewMode when the book does not set one", async () => {
-    loadBookConfigMock.mockResolvedValue({ language: "zh" });
+    loadBookConfigMock.mockResolvedValue({ language: "ko" });
     loadConfigMock.mockResolvedValue({
       llm: {},
       writing: { reviewRetries: 1, reviewMode: "manual" },
@@ -96,7 +96,7 @@ describe("inkos write next review mode", () => {
   });
 
   it("defaults to auto when neither book nor project sets a reviewMode", async () => {
-    loadBookConfigMock.mockResolvedValue({ language: "zh" });
+    loadBookConfigMock.mockResolvedValue({ language: "ko" });
     loadConfigMock.mockResolvedValue({ llm: {}, writing: { reviewRetries: 1 } });
 
     const { writeCommand } = await import("../commands/write.js");

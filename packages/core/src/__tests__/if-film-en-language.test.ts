@@ -57,12 +57,11 @@ describe("film authoring LLM tools language switch", () => {
     await tool.execute("call-1", { nodeId: "n1", instruction: "Write the decision scene" } as never);
 
     expect(systemPrompt).toContain("You are an interactive film scriptwriter");
-    expect(systemPrompt).not.toContain("你是互动影游编剧");
     expect(userPrompt).toContain("Node id to fill: n1");
     expect(userPrompt).toContain("Instruction: Write the decision scene");
   });
 
-  it("fill_node defaults to the Chinese system prompt when language is omitted", async () => {
+  it("fill_node defaults to the English system prompt when language is omitted", async () => {
     let systemPrompt = "";
     let userPrompt = "";
     const tool = createFillNodeTool(root, "p", filmDeps({
@@ -75,8 +74,8 @@ describe("film authoring LLM tools language switch", () => {
 
     await tool.execute("call-2", { nodeId: "n1", instruction: "写抉择场景" } as never);
 
-    expect(systemPrompt).toContain("你是互动影游编剧");
-    expect(userPrompt).toContain("要填的节点 id：n1");
+    expect(systemPrompt).toContain("You are an interactive film scriptwriter");
+    expect(userPrompt).toContain("Node id to fill: n1");
   });
 
   it("revise_node with language en sends the English node system prompt and user prompt", async () => {
@@ -112,11 +111,10 @@ describe("film authoring LLM tools language switch", () => {
 
     expect(systemPrompt).toContain("You are an interactive film scriptwriter");
     expect(systemPrompt).toContain("branching skeleton");
-    expect(systemPrompt).not.toContain("你是互动影游编剧");
     expect(userPrompt).toContain("Skeleton instruction: Three acts");
   });
 
-  it("draft_structure defaults to the Chinese structure system prompt when language is omitted", async () => {
+  it("draft_structure defaults to the English structure system prompt when language is omitted", async () => {
     let systemPrompt = "";
     let userPrompt = "";
     const tool = createDraftStructureTool(root, "p", filmDeps({
@@ -129,7 +127,7 @@ describe("film authoring LLM tools language switch", () => {
 
     await tool.execute("call-5", { instruction: "三幕" } as never);
 
-    expect(systemPrompt).toContain("你是互动影游编剧");
-    expect(userPrompt).toContain("骨架指令：三幕");
+    expect(systemPrompt).toContain("You are an interactive film scriptwriter");
+    expect(userPrompt).toContain("Skeleton instruction: 三幕");
   });
 });

@@ -24,7 +24,7 @@ async function setupBook(bookId: string): Promise<string> {
   const bookDir = join(projectRoot, "books", bookId);
   await mkdir(join(bookDir, "chapters"), { recursive: true });
   await mkdir(join(bookDir, "story"), { recursive: true });
-  await writeFile(join(bookDir, "book.json"), JSON.stringify({ id: bookId, title: bookId, language: "zh" }), "utf-8");
+  await writeFile(join(bookDir, "book.json"), JSON.stringify({ id: bookId, title: bookId, language: "ko" }), "utf-8");
   await writeFile(join(bookDir, "chapters", "0001_起风.md"), "第一章原文。", "utf-8");
   await writeFile(join(bookDir, "story", "current_state.md"), "原始状态", "utf-8");
   return bookDir;

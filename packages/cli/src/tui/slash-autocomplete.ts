@@ -17,11 +17,11 @@ const SLASH_COMMAND_VARIANTS: ReadonlyArray<{ zh: string; en: string }> = [
   { zh: "/exit", en: "/exit" },
 ];
 
-export function buildSlashCommands(language: CliLanguage = "zh"): readonly string[] {
+export function buildSlashCommands(language: CliLanguage = "ko"): readonly string[] {
   return SLASH_COMMAND_VARIANTS.map((variant) => (language === "en" ? variant.en : variant.zh));
 }
 
-export const SLASH_COMMANDS = buildSlashCommands("zh");
+export const SLASH_COMMANDS = buildSlashCommands("ko");
 
 export type SlashNavigationDirection = "up" | "down";
 

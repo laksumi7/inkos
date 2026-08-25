@@ -13,7 +13,7 @@ export interface CreativeOutput {
 export function parseCreativeOutput(
   chapterNumber: number,
   content: string,
-  countingMode: LengthCountingMode = "zh_chars",
+  countingMode: LengthCountingMode = "ko_chars",
 ): CreativeOutput {
   const extract = (tag: string): string => {
     const regex = new RegExp(
@@ -127,7 +127,7 @@ export function parseWriterOutput(
   chapterNumber: number,
   content: string,
   genreProfile: GenreProfile,
-  countingMode: LengthCountingMode = "zh_chars",
+  countingMode: LengthCountingMode = "ko_chars",
 ): ParsedWriterOutput {
   const extract = (tag: string): string => {
     const regex = new RegExp(

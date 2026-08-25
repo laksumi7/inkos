@@ -69,7 +69,7 @@ describe("tui agent session bridge", () => {
         apiFormat: "chat",
         stream: false,
       },
-      language: "zh",
+      language: "ko",
     });
     buildPipelineConfigMock.mockReturnValue({});
   });
@@ -264,7 +264,7 @@ describe("tui agent session bridge", () => {
       input: "把这个故事做成互动影游",
       session: createProjectSession(projectRoot),
     });
-    expect(proposed.responseText).toContain("输入 /confirm");
+    expect(proposed.responseText).toContain("Type /confirm to continue");
     expect(proposed.session.pendingProposedAction).toEqual(expect.objectContaining({
       action: "interactive_film_create",
       targetSessionKind: "interactive-film",
@@ -345,7 +345,7 @@ describe("tui agent session bridge", () => {
         actionSource: "slash",
         requestedIntent: "write_next",
       }),
-      "写下一章",
+      "Write the next chapter",
       [],
     );
     expect(result.responseText).toContain("完成下一章");

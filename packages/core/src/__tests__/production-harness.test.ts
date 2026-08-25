@@ -48,12 +48,12 @@ describe("production harness", () => {
       target: 1000,
       min: 900,
       max: 1200,
-      unit: "zh_chars",
+      unit: "ko_chars",
       evidence: "chapter 4",
     })).toMatchObject({
       severity: "blocking",
       repairable: true,
-      actual: { value: 730, unit: "zh_chars" },
+      actual: { value: 730, unit: "ko_chars" },
     });
   });
 });

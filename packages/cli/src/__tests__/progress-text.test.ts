@@ -10,8 +10,8 @@ import {
 
 describe("CLI progress text", () => {
   it("formats Chinese write progress lines", () => {
-    expect(formatWriteStartLine("zh", 1, 3, "demo-book")).toBe('[1/3] 为「demo-book」撰写章节...');
-    expect(formatWriteCompletionLines("zh", {
+    expect(formatWriteStartLine("ko", 1, 3, "demo-book")).toBe('[1/3] "demo-book" 장 집필 중...');
+    expect(formatWriteCompletionLines("ko", {
       chapterNumber: 7,
       title: "潮声夜渡",
       wordCount: 2345,
@@ -22,16 +22,16 @@ describe("CLI progress text", () => {
         { severity: "warning", category: "continuity", description: "时间线略有跳变" },
       ],
     })).toEqual([
-      "  第7章：潮声夜渡",
-      "  字数：2345字",
-      "  审计：需复核",
-      "  自动修正：已执行（已修复关键问题）",
-      "  状态：audit-failed",
-      "  问题：",
+      "  7장: 潮声夜渡",
+      "  분량: 2345자",
+      "  감수: 재검토 필요",
+      "  자동 수정: 실행됨 (치명적 문제 해결됨)",
+      "  상태: audit-failed",
+      "  문제:",
       "    [warning] continuity: 时间线略有跳变",
       "",
     ]);
-    expect(formatWriteDoneLine("zh")).toBe("完成。");
+    expect(formatWriteDoneLine("ko")).toBe("완료.");
   });
 
   it("formats English write progress lines", () => {
@@ -55,20 +55,20 @@ describe("CLI progress text", () => {
   });
 
   it("formats Chinese import progress lines", () => {
-    expect(formatImportDiscoveryLine("zh", 12, "demo-book")).toBe('发现 12 章，准备导入到「demo-book」。');
-    expect(formatImportResumeLine("zh", 8)).toBe("从第 8 章继续导入。");
-    expect(formatImportCompletionLines("zh", {
+    expect(formatImportDiscoveryLine("ko", 12, "demo-book")).toBe('12개의 장을 발견했습니다. "demo-book"(으)로 가져옵니다.');
+    expect(formatImportResumeLine("ko", 8)).toBe("8장부터 이어서 가져옵니다.");
+    expect(formatImportCompletionLines("ko", {
       importedCount: 12,
       totalCountLabel: "24000字",
       nextChapter: 13,
       bookId: "demo-book",
     })).toEqual([
-      "导入完成：",
-      "  已导入章节：12",
-      "  总长度：24000字",
-      "  下一章编号：13",
-      '',
-      '运行 "inkos write next demo-book" 继续写作。',
+      "Import complete:",
+      "  Chapters imported: 12",
+      "  Total length: 24000字",
+      "  Next chapter number: 13",
+      "",
+      'Run "inkos write next demo-book" to continue writing.',
     ]);
   });
 

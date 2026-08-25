@@ -246,7 +246,7 @@ describe("FOUNDATION_FILE_LABELS", () => {
 
 describe("English UI (app language = en)", () => {
   afterEach(() => {
-    setAppLanguage("zh");
+    setAppLanguage("ko");
   });
 
   it("frontmatterToCards emits English labels and fanfic-mode names", () => {
@@ -272,7 +272,7 @@ describe("English UI (app language = en)", () => {
 
     expect(foundationFileLabel("outline/story_frame.md")).toBe("Story Foundation");
     expect(foundationFileLabel("character_matrix.md")).toBeUndefined();
-    setAppLanguage("zh");
+    setAppLanguage("ko");
     expect(foundationFileLabel("outline/story_frame.md")).toBe("故事基石");
   });
 });

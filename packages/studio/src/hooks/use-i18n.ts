@@ -1,6 +1,6 @@
 import { useApi } from "./use-api";
 
-type Lang = "zh" | "en";
+type Lang = "ko" | "en";
 
 const strings = {
   // Header
@@ -394,10 +394,12 @@ export type TFunction = (key: StringKey) => string;
 
 export function useI18n() {
   const { data } = useApi<{ language: string }>("/project");
-  const lang: Lang = data?.language === "en" ? "en" : "zh";
+  const lang: Lang = data?.language === "en" ? "en" : "ko";
 
   function t(key: StringKey): string {
-    return strings[key][lang];
+    // Korean translations land incrementally; fall back to English when a
+    // ko string is not yet available.
+    return strings[key][lang] ?? strings[key].en;
   }
 
   return { t, lang };

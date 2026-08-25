@@ -47,7 +47,7 @@ describe("derivative-work agent tools", () => {
       platform: "tomato",
       genre: "suspense",
       status: "active",
-      language: "zh",
+      language: "ko",
       targetChapters: 80,
       chapterWordCount: 2400,
       createdAt: "2026-08-14T00:00:00.000Z",
@@ -70,7 +70,7 @@ describe("derivative-work agent tools", () => {
       sourceName: "霜港正典",
       mode: "canon",
       targetChapters: 24,
-      language: "zh",
+      language: "ko",
     }, controller.signal);
 
     expect(pipeline.initFanficBook).toHaveBeenCalledWith(
@@ -162,7 +162,7 @@ describe("derivative-work agent tools", () => {
     const result = await tool.execute("continuation-1", {
       title: "雾港续章",
       sourcePath: ".inkos/uploads/continuation/novel.txt",
-      language: "zh",
+      language: "ko",
     });
 
     expect(pipeline.importChapters).toHaveBeenCalledWith({

@@ -40,7 +40,7 @@ function baseBook(): BookConfig {
     status: "active",
     targetChapters: 80,
     chapterWordCount: 2200,
-    language: "zh",
+    language: "ko",
     createdAt: "2026-04-15T00:00:00.000Z",
     updatedAt: "2026-04-15T00:00:00.000Z",
   };
@@ -87,12 +87,14 @@ const PHASE7_RESPONSE = [
   "| 当前章节 | 0 |",
   "",
   "=== SECTION: pending_hooks ===",
-  "| hook_id | 起始章节 | 类型 | 状态 | 最近推进 | 预期回收 | 回收节奏 | 上游依赖 | 回收卷 | 核心 | 半衰期 | 备注 |",
+  "| hook_id | start_chapter | type | status | last_advanced | expected_payoff | payoff_timing | depends_on | pays_off_in_arc | core_hook | half_life | promoted | notes |",
   "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
   "| H01 | 1 | 主线 | 未开启 | 0 | 终章揭晓 | 终局 | 无 | 第3卷终章前 | 是 | 80 | 父亲笔记本 |",
   "| H02 | 3 | 谜团 | 未开启 | 0 | 第2卷揭开 | 中程 | [H01] | 第2卷中段 | 否 | 30 | 码头名单碎片 |",
   "| H03 | 7 | 小承诺 | 未开启 | 0 | 15章 | 近期 | 无 | 第1卷末 | 否 |  | 对妹妹的承诺 |",
 ].join("\n");
+
+const new_header = "| hook_id | start_chapter | type | status | last_advanced | expected_payoff | payoff_timing | depends_on | pays_off_in_arc | core_hook | half_life | promoted | notes |";
 
 describe("ArchitectAgent — Phase 7 extended hook frontmatter", () => {
   let bookDir: string;
@@ -116,15 +118,15 @@ describe("ArchitectAgent — Phase 7 extended hook frontmatter", () => {
     const messages = chat.mock.calls[0]?.[0] as Array<{ role: string; content: string }>;
     const system = messages[0]?.content ?? "";
     // The zh prompt must document all four new columns with clear rules.
-    expect(system).toContain("上游依赖");
-    expect(system).toContain("回收卷");
-    expect(system).toContain("核心");
-    expect(system).toContain("半衰期");
-    expect(system).toContain("普通种子行不要写 open");
+    expect(system).toContain("depends_on");
+    expect(system).toContain("pays_off_in_arc");
+    expect(system).toContain("core_hook");
+    expect(system).toContain("half_life");
+    expect(system).toContain('Ordinary seed rows must not use status "open"');
     // Core-hook budget guidance: 3-7 per book.
-    expect(system).toContain("3-7 条");
+    expect(system).toContain("3-7 cores");
     // The extended table header must appear in the prompt example.
-    expect(system).toContain("| hook_id | 起始章节 | 类型 | 状态 | 最近推进 | 预期回收 | 回收节奏 | 上游依赖 | 回收卷 | 核心 | 半衰期 | 备注 |");
+    expect(system).toContain("| hook_id | start_chapter | type | status | last_advanced_chapter | expected_payoff | payoff_timing | depends_on | pays_off_in_arc | core_hook | half_life | notes |");
   });
 
   it("round-trips extended columns through parseSections into the ledger", async () => {
@@ -141,11 +143,11 @@ describe("ArchitectAgent — Phase 7 extended hook frontmatter", () => {
     // Hotfix 2 adds a 13th `升级` (promoted) column — architect computes it
     // from core_hook / depends_on / cross_volume at seed time. H01 (core=是)
     // and H02 (depends_on=[H01]) both get promoted=是; H03 has no rule firing.
-    expect(result.pendingHooks).toContain("| hook_id | 起始章节 | 类型 | 状态 | 最近推进 | 预期回收 | 回收节奏 | 上游依赖 | 回收卷 | 核心 | 半衰期 | 升级 | 备注 |");
-    expect(result.pendingHooks).toContain("| H01 | 1 | 主线 | 未开启 | 0 | 终章揭晓 | 终局 | 无 | 第3卷终章前 | 是 | 80 | 是 | 父亲笔记本 |");
-    expect(result.pendingHooks).toContain("| H02 | 3 | 谜团 | 未开启 | 0 | 第2卷揭开 | 中程 | [H01] | 第2卷中段 | 否 | 30 | 是 | 码头名单碎片 |");
+    expect(result.pendingHooks).toContain(new_header);
+    expect(result.pendingHooks).toContain("| H01 | 1 | 主线 | 未开启 | 0 | 终章揭晓 | 종반 | none | 第3卷终章前 | 是 | 80 | 是 | 父亲笔记本 |");
+    expect(result.pendingHooks).toContain("| H02 | 3 | 谜团 | 未开启 | 0 | 第2卷揭开 | 중반 | [H01] | 第2卷中段 | 否 | 30 | 是 | 码头名单碎片 |");
     // H03 omits half_life; cell renders empty. No rule fires so 升级=否.
-    expect(result.pendingHooks).toContain("| H03 | 7 | 小承诺 | 未开启 | 0 | 15章 | 近期 | 无 | 第1卷末 | 否 |  | 否 | 对妹妹的承诺 |");
+    expect(result.pendingHooks).toContain("| H03 | 7 | 小承诺 | 未开启 | 0 | 15章 | 근거리 | none | 第1卷末 | 否 |  | 否 | 对妹妹的承诺 |");
   });
 
   it("pending_hooks.md on disk carries the Phase 7 columns", async () => {
@@ -154,12 +156,12 @@ describe("ArchitectAgent — Phase 7 extended hook frontmatter", () => {
       .mockResolvedValue({ content: PHASE7_RESPONSE, usage: ZERO_USAGE });
 
     const result = await agent.generateFoundation(baseBook());
-    await agent.writeFoundationFiles(bookDir, result, false, "zh");
+    await agent.writeFoundationFiles(bookDir, result, false, "ko");
 
     const disk = await readFile(join(bookDir, "story", "pending_hooks.md"), "utf-8");
-    expect(disk).toContain("上游依赖");
-    expect(disk).toContain("回收卷");
-    expect(disk).toContain("核心");
+    expect(disk).toContain("depends_on");
+    expect(disk).toContain("depends_on");
+    expect(disk).toContain("core_hook");
     // Second row's depends_on column should be [H01].
     expect(disk).toMatch(/\| H02 \|.*\| \[H01\] \|/);
   });

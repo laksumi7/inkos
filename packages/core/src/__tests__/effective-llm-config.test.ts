@@ -17,7 +17,7 @@ describe("resolveEffectiveLLMConfig", () => {
     await writeFile(join(root, "inkos.json"), JSON.stringify({
       name: "effective-project",
       version: "0.1.0",
-      language: "zh",
+      language: "ko",
       llm,
       notify: [],
     }, null, 2), "utf-8");
