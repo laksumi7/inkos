@@ -1,0 +1,206 @@
+# AGENTS.md — InkOS Fork Maintenance Guide
+
+> This fork (`laksumi7/inkos`, branch `feat/korean-support`) adapts **InkOS v1.8.0**
+> (upstream: https://github.com/Narcooo/inkos) to write **Korean web novels** with
+> **English prompts** and a **local LLM (gemma4)**. Read this before touching anything.
+
+---
+
+## 1. What this project is
+
+InkOS is an AI story-creation pipeline: architect → planner → writer → auditor →
+reviser → settler → consolidator, plus interactive-film / play / short-fiction /
+translation runners. It ships as a pnpm monorepo:
+
+```
+packages/core    @actalk/inkos-core    agents, pipelines, prompts, state governance
+packages/cli     @actalk/inkos         CLI + TUI + agent-session (hermes entry point)
+packages/studio  @actalk/inkos-studio  React web workbench
+```
+
+- Node ≥ 22, pnpm ≥ 9.
+- Tests use vitest with **mocked LLMs** (`vi.spyOn(agent, "chat")` and the offline
+  `INKOS_AGENT_LLM_STUB`). No API key or network needed for tests.
+
+## 2. The Korean-support design (read this first)
+
+The fork replaces the writing language `"zh"` with `"ko"`:
+
+- `WritingLanguage = "ko" | "en"` (was `"zh" | "en"`) — `core/src/utils/language.ts`
+- `LengthCountingMode`: `"ko_chars"` (non-whitespace char count) | `"en_words"`
+- Default chapter length: `DEFAULT_CHAPTER_LENGTH_KO = 3000` chars, `_EN = 2000` words
+- All **prompts are English-only**. Every former `language === "en" ? EN : ZH`
+  branch was collapsed to its EN branch. Chinese prompt text was deleted.
+- `inferLanguage()` detects Hangul (`가-힣`) → returns `"ko"`; Latin-dominant → `"en"`.
+
+### Language flow rules (memorize these)
+
+| Concern | ko behavior |
+|---|---|
+| Prompt selection | Always the EN variant |
+| Length counting | `ko_chars` (like old zh: chars, not words) |
+| Short-paragraph threshold | 35 chars (the old zh value), not the EN 120-word one |
+| Payoff-timing labels (hook ledger) | Korean: 즉시/근거리/중반/장기/종반 (`hook-lifecycle.ts`) |
+| AI-tell detection word lists | Korean lists in `ai-tells.ts` (HEDGE_WORDS.ko, TRANSITION_WORDS.ko) |
+| UI strings (CLI) | Korean in `cli/src/localization.ts` |
+
+If you add a new prompt section or agent, write it in **English only** and do not
+introduce `zh` branches again.
+
+## 3. Key files (Korean-support touchpoints)
+
+| File | Why it matters |
+|---|---|
+| `core/src/utils/language.ts` | `WritingLanguage`, `inferLanguage()` (Hangul detection) |
+| `core/src/utils/length-metrics.ts` | `ko_chars`, `DEFAULT_CHAPTER_LENGTH_KO`, `formatLengthCount` (`자` unit) |
+| `core/src/models/length-governance.ts` | `LengthCountingModeSchema = ["ko_chars","en_words"]` |
+| `core/src/models/book.ts` | book.json schema: `language: z.enum(["ko","en"])` |
+| `core/src/models/genre-profile.ts` | same enum for genre profiles |
+| `core/src/agents/ai-tells.ts` | **Korean** hedge/transition word lists + ko descriptions |
+| `core/src/utils/hook-lifecycle.ts` | Korean payoff-timing labels |
+| `core/src/agents/writer-prompts.ts` | rewritten English-only writer system/user prompt |
+| `core/src/agents/settler-prompts.ts` | rewritten English-only settlement prompts |
+| `core/src/agents/reviser.ts` | English revision prompts; MODE_DESCRIPTIONS translated |
+| `core/src/agents/polisher.ts` | unified `buildSystemPrompt()` (English) |
+| `core/src/agents/planner-prompts.ts` | zh planner constants deleted; EN constants are canonical |
+| `cli/src/localization.ts` | CLI messages: `{ ko: "한국어", en: "English" }` |
+| `.env` | LLM endpoint wiring (see §5) |
+| `scripts/dev-tunnel.sh` | SSH tunnel to the local llama.cpp server |
+
+## 4. Build & test
+
+```bash
+pnpm install                      # once
+pnpm -r test                      # full suite: 2,669 tests must pass
+pnpm --filter @actalk/inkos-core build      # rebuild core dist (CLI tests need this)
+cd packages/cli && pnpm run build           # cli dist/index.js (integration tests need it)
+```
+
+Always run `pnpm -r test` before committing. The three suites:
+- `packages/core` — 1,856 tests
+- `packages/cli` — 233 tests (incl. real CLI integration via `dist/index.js`)
+- `packages/studio` — 580 tests
+
+## 5. Local LLM (gemma4 on h3family)
+
+The writer (and all agents) run against a local **gemma4 30B Q8_0** llama.cpp server
+on host `h3family`, port 8081 (localhost-bound there).
+
+```bash
+scripts/dev-tunnel.sh        # opens SSH tunnel localhost:18081 -> h3family:8081
+```
+
+`.env` at repo root:
+
+```
+INKOS_LLM_PROVIDER=custom
+INKOS_LLM_BASE_URL=http://127.0.0.1:18081/v1
+INKOS_LLM_MODEL=gemma4
+INKOS_LLM_API_KEY=not-needed
+```
+
+Notes:
+- Direct `h3family:8081` is NOT reachable (Tailscale IP, service bound to loopback);
+  the tunnel is required. Re-run `scripts/dev-tunnel.sh` after reboot.
+- Speed ≈ 10–15 t/s. Long chapter generation takes minutes; that is expected.
+- localhost/private endpoints skip API-key validation (`llm-endpoint-auth.ts`).
+
+## 6. Using it (and hermes integration)
+
+Create a project, then write:
+
+```bash
+inkos init my-novel          # creates inkos.json (set "language": "ko")
+inkos book create --title "제목" --genre progression --lang ko
+inkos write next <bookId>
+```
+
+For hermes/OpenClaw-style agents the preferred entry point is the shared
+conversation session (same executor as TUI/Studio):
+
+```bash
+inkos interact --json --message "..."
+```
+
+`skills/SKILL.md` at the repo root is the standard SKILL.md package hermes can load;
+it documents tool surfaces and confirmation gates. Keep that file in sync when you
+change CLI commands.
+
+Book-level setting lives in `<project>/inkos.json` → `"language": "ko"`.
+
+## 7. Upstream update playbook (IMPORTANT)
+
+Upstream evolves continuously. Our branch diverges mainly by *deleting* Chinese
+prompt text — so merges will conflict. Standard procedure:
+
+```bash
+git remote add upstream https://github.com/Narcooo/inkos.git   # once
+git fetch upstream
+git merge upstream/main        # resolve conflicts, then run full test suite
+```
+
+Conflict resolution rules:
+
+1. **Prompt content**: always keep OUR version (English-only). If upstream added a
+   brand-new zh/en branch pair, take the **en side** and drop the zh side.
+2. **Logic fixes** (parsing, state, retrieval): prefer UPSTREAM unless we changed the
+   same lines for language reasons.
+3. After merging, re-check the language hotspots below and re-run `pnpm -r test`.
+
+### Post-merge checklist (grep audit)
+
+```bash
+# any NEW writing-language branches introduced upstream?
+grep -rn '"zh" | "en"' packages/*/src --include="*.ts" | grep -v __tests__
+grep -rn '=== *"en"' packages/*/src --include="*.ts" | grep -v __tests__   # inspect each: prompt-selection? collapse to EN. counting/threshold? keep branch.
+grep -rln 'zh_chars' packages/*/src | grep -v __tests__                    # should be none outside length-metrics history
+# any new zh-keyed i18n maps?
+grep -rn 'zh:' packages/studio/src packages/cli/src | grep -v __tests__
+```
+
+Classification heuristic used throughout this fork:
+
+- If the false-branch of `cond === "en" ? A : B` contains CJK text → collapse to `A`.
+- If both sides are behavior tokens (`"en_words" : "ko_chars"`, thresholds, lang tags)
+  → KEEP the branch; ko takes the char-based side.
+
+### Known acceptable CJK remnants (do NOT "fix" blindly)
+
+- Parser regex aliases recognizing legacy Chinese model output
+  (`continuity.ts` dimension regexes, `script-storyboard.ts` heading/prompt-line
+  patterns like `提示词`, `第N卷`). They are input-tolerance, not output.
+- Legacy on-disk paths `roles/主要角色/`, `roles/次要角色/` — actual directory names
+  created by older books; renaming breaks existing projects.
+- Comments in some upstream-derived files. Cosmetic; translate opportunistically.
+
+### Remaining TODOs (documented debt)
+
+- Studio UI (`use-i18n.ts` ~335 keys and other `{zh,en}` maps): values still Chinese
+  under the renamed `ko:` key in a few spots; `use-i18n.t()` falls back to English
+  when a ko string is missing. Translate incrementally as UI usage grows.
+- `writing-methodology.ts`, `fanfic-canon-importer.ts`, parts of `composer.ts`,
+  `runner.ts`, `agent-system-prompt.ts` still contain embedded Chinese reference
+  material or zh-side branches that are unreachable for ko books. Clean up lazily.
+- `sensitive-words.ts` is China-politics-focused. Consider a separate Korean-market
+  block list if publishing targets require it.
+- Optional future hardening: dedicated Korean spell/spacing checks in
+  `post-write-validator.ts` (currently relies on reviewer-model judgment + ai-tells lists).
+
+## 8. QA additions for Korean (current state)
+
+- `ai-tells.ts`: dim 20–23 structural detectors are language-aware; Korean hedge
+  words (아마도, 어쩌면, 무언가…) and transitions (그러나, 하지만…) feed density checks.
+- Continuity auditor dimensions include lexical fatigue + AI-tell markers; the ko
+  path uses the Korean lists above.
+- Final human review is assumed (owner reads every chapter). Do not add aggressive
+  auto-rewrite rules based on orthography heuristics without owner sign-off.
+
+## 9. Conventions for future agents working here
+
+- Never reintroduce `language === "zh"` branches. New code: English strings, ko-aware
+  data lists where detection needs them.
+- When touching prompts, update BOTH the builder and its test file
+  (`src/__tests__/writer-prompts.test.ts`, `planner-prompts.test.ts`, …). Tests assert
+  exact English phrases.
+- Chapter-length units: ko/en render `자`; en renders `words`. Don't hardcode units.
+- Commit style follows upstream conventional commits (`feat:`, `fix:`, `docs:` …).
