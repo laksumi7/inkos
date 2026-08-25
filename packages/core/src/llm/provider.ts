@@ -1695,7 +1695,12 @@ async function chatCompletionViaPiAi(
   if (!content) {
     const diag = `usage=${inputTokens}+${outputTokens}`;
     console.warn(`[inkos] LLM 流式响应无文本内容 (${diag})`);
-    throw new Error(`LLM returned empty response from stream (${diag})`);
+    // usage=0+0 usually means the provider never processed the request
+    // (rate-limited / unavailable / auth) rather than a silent model.
+    const hint = inputTokens === 0 && outputTokens === 0
+      ? " — provider returned no tokens (check rate limits / model availability), or retry with stream:false"
+      : "";
+    throw new Error(`LLM returned empty response from stream (${diag})${hint}`);
   }
   if (!sawDone) {
     // 事件流没有以 done 收尾就结束 = 上游把流掐断了，内容不可信

@@ -40,10 +40,11 @@ export function buildWriterSystemPrompt(
     : buildOutputFormat(genreProfile, resolvedLengthSpec);
 
   const sections = [
-    buildEnglishGenreIntro(book, genreProfile),
+    buildEnglishGenreIntro(book, genreProfile, writingLanguage),
+    buildOutputLanguageContract(writingLanguage),
     buildGovernedInputContract(governed),
     buildChapterMemoContract(governed),
-    buildLengthGuidance(resolvedLengthSpec),
+    buildLengthGuidance(resolvedLengthSpec, writingLanguage),
     buildGoldenOpeningDiscipline(chapterNumber),
     bookRules?.enableFullCastTracking ? buildFullCastTracking() : "",
     buildGenreRules(genreProfile, genreBody),
@@ -60,6 +61,20 @@ export function buildWriterSystemPrompt(
   ];
 
   return sections.filter(Boolean).join("\n\n");
+}
+
+// ---------------------------------------------------------------------------
+// Output language contract (ko books write Korean prose from EN scaffolding)
+// ---------------------------------------------------------------------------
+
+function buildOutputLanguageContract(language: "ko" | "en"): string {
+  if (language !== "ko") return "";
+  return `## Output Language (hard constraint)
+
+- All story content — narration, dialogue, inner monologue, character thoughts, and the CHAPTER_TITLE — MUST be written in natural, native Korean (한국어).
+- Register: Korean web-novel style. Short paragraphs tuned for mobile reading. Dialogue uses natural spoken Korean with proper honorifics consistent with each character's status and personality.
+- Structural markers (=== TAG === lines, Markdown table syntax) stay exactly as specified above — only their CONTENT is Korean.
+- Do NOT translate proper nouns already established in the provided context materials; keep names consistent throughout the book.`;
 }
 
 // ---------------------------------------------------------------------------
@@ -105,12 +120,13 @@ You will receive a chapter_memo composed of markdown sections:
 Address each section in order when drafting the chapter. Every section must leave a visible trace in the prose — if a section is not reflected, the chapter is incomplete. **After the first draft, self-check the hook ledger**: list each hook_id from advance/resolve and point each one to a specific prose span containing action / object / dialogue. If you cannot point to one, go back and add it; do not submit a draft where the ledger lives in the memo but nowhere in the prose — review will flag the missing payoff and ask for a concrete scene.`;
 }
 
-function buildLengthGuidance(lengthSpec: LengthSpec): string {
+function buildLengthGuidance(lengthSpec: LengthSpec, language: "ko" | "en"): string {
+  const unit = language === "ko" ? "characters" : "words";
   return `## Length Guidance
 
-- Target length: ${lengthSpec.target} words
-- Acceptable range: ${lengthSpec.softMin}-${lengthSpec.softMax} words
-- Hard range: ${lengthSpec.hardMin}-${lengthSpec.hardMax} words`;
+- Target length: ${lengthSpec.target} ${unit}
+- Acceptable range: ${lengthSpec.softMin}-${lengthSpec.softMax} ${unit}
+- Hard range: ${lengthSpec.hardMin}-${lengthSpec.hardMax} ${unit}`;
 }
 
 // ---------------------------------------------------------------------------

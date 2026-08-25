@@ -59,7 +59,7 @@ export async function ensureProjectGitignore(projectDir: string): Promise<void> 
   await writeFile(path, `${existing}${separator}${missing.join("\n")}\n`, "utf-8");
 }
 
-function buildProjectConfig(projectDir: string, language: "ko" | "en") {
+function buildProjectConfig(projectDir: string, language: "ko" | "en", globalConfigured: boolean) {
   return {
     name: basename(projectDir),
     version: "0.1.0" as const,
@@ -67,7 +67,10 @@ function buildProjectConfig(projectDir: string, language: "ko" | "en") {
     llm: {
       provider: "openai" as const,
       service: "custom",
-      configSource: "studio" as const,
+      // Headless CLI projects (no ~/.inkos/.env) read INKOS_LLM_* from .env;
+      // "studio" mode without any Studio service entry resolves an empty baseUrl
+      // and fails API-key validation before per-agent modelOverrides are consulted.
+      configSource: (globalConfigured ? "studio" : "env") as "studio" | "env",
       baseUrl: "",
       model: "",
       apiFormat: "chat" as const,
@@ -102,16 +105,20 @@ function buildProjectEnvTemplate(globalConfigured: boolean): string {
     ].join("\n");
   }
 
+  // No global config: this project runs headless. Write an ACTIVE local-LLM
+  // scaffold so `inkos book create` works immediately (localhost endpoints are
+  // API-key-optional). Adjust BASE_URL/MODEL to taste.
   return [
-    "# Optional project-level LLM overrides",
-    "# Studio can manage provider / model / key without editing this file.",
-    "# Uncomment only if you want this directory to force env-based config:",
-    "# INKOS_LLM_PROVIDER=openai",
-    "# INKOS_LLM_BASE_URL=",
-    "# INKOS_LLM_API_KEY=",
-    "# INKOS_LLM_MODEL=",
-    "# INKOS_LLM_API_FORMAT=chat",
-    "# INKOS_LLM_STREAM=true",
+    "# Active LLM config for this project (headless mode — no global config found).",
+    "# Defaults target a local llama.cpp server; edit BASE_URL/MODEL to change.",
+    "INKOS_LLM_PROVIDER=custom",
+    "INKOS_LLM_BASE_URL=http://127.0.0.1:18081/v1",
+    "INKOS_LLM_MODEL=gemma4",
+    "INKOS_LLM_API_KEY=not-needed",
+    "",
+    "# Per-agent model overrides read these from the environment, e.g.:",
+    "# OPENROUTER_API_KEY=sk-or-...",
+    "# GEMINI_API_KEY=...",
     "",
     "# Web search (optional):",
     "# TAVILY_API_KEY=tvly-xxxxx",
@@ -122,7 +129,7 @@ function buildProjectEnvTemplate(globalConfigured: boolean): string {
 export async function initializeProjectDirectory(
   projectDir: string,
   options: ProjectBootstrapOptions = {},
-): Promise<void> {
+): Promise<{ globalConfigured: boolean }> {
   const language = options.language ?? "ko";
   const overwriteSupportFiles = options.overwriteSupportFiles ?? true;
   const configPath = join(projectDir, "inkos.json");
@@ -135,13 +142,13 @@ export async function initializeProjectDirectory(
   await mkdir(join(projectDir, "books"), { recursive: true });
   await mkdir(join(projectDir, "radar"), { recursive: true });
 
+  const globalConfigured = await hasGlobalConfig();
+
   await writeFile(
     configPath,
-    JSON.stringify(buildProjectConfig(projectDir, language), null, 2),
+    JSON.stringify(buildProjectConfig(projectDir, language, globalConfigured), null, 2),
     "utf-8",
   );
-
-  const globalConfigured = await hasGlobalConfig();
 
   await Promise.all([
     writeMaybe(join(projectDir, ".env"), buildProjectEnvTemplate(globalConfigured), overwriteSupportFiles),
@@ -149,6 +156,8 @@ export async function initializeProjectDirectory(
     writeMaybe(join(projectDir, ".nvmrc"), "22\n", overwriteSupportFiles),
     writeMaybe(join(projectDir, ".node-version"), "22\n", overwriteSupportFiles),
   ]);
+
+  return { globalConfigured };
 }
 
 export async function ensureProjectDirectoryInitialized(

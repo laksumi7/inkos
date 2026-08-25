@@ -13,7 +13,7 @@ export const initCommand = new Command("init")
 
     try {
       await mkdir(projectDir, { recursive: true });
-      await initializeProjectDirectory(projectDir, {
+      const { globalConfigured } = await initializeProjectDirectory(projectDir, {
         language: (opts.lang === "en" ? "en" : "ko"),
         overwriteSupportFiles: true,
       });
@@ -27,7 +27,7 @@ export const initCommand = new Command("init")
           "  inkos book create --title '我的小说' --genre xuanhuan --platform tomato",
           "  # English project? Re-run with: inkos init --lang en",
         ];
-      if (global) {
+      if (globalConfigured) {
         log("Global LLM config detected. Ready to go!");
         log("");
         log("Next steps:");

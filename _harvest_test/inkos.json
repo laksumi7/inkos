@@ -1,0 +1,37 @@
+{
+  "name": "harvest-test",
+  "version": "0.1.0",
+  "language": "ko",
+  "llm": {
+    "provider": "custom",
+    "service": "custom",
+    "configSource": "env",
+    "baseUrl": "http://127.0.0.1:18081/v1",
+    "model": "gemma4",
+    "apiFormat": "chat",
+    "stream": true
+  },
+  "notify": [],
+  "daemon": {
+    "schedule": {
+      "radarCron": "0 */6 * * *",
+      "writeCron": "*/15 * * * *"
+    },
+    "maxConcurrentBooks": 3
+  },
+  "modelOverrides": {
+    "architect": {
+      "model": "stealth/ox-alpha",
+      "provider": "custom",
+      "baseUrl": "https://openrouter.ai/api/v1",
+      "apiKeyEnv": "OPENROUTER_API_KEY",
+      "stream": false
+    },
+    "chapter-analyzer": {
+      "model": "google/gemma-4-31b-it",
+      "provider": "custom",
+      "baseUrl": "https://generativelanguage.googleapis.com/v1beta/openai/",
+      "apiKeyEnv": "GEMINI_API_KEY"
+    }
+  }
+}
