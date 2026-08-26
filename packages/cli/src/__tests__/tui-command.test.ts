@@ -40,7 +40,7 @@ describe("tui command", () => {
 
     const config = JSON.parse(await readFile(join(tempDir, "inkos.json"), "utf-8"));
     expect(config.name).toMatch(/^inkos-default-studio-/);
-    expect(config.llm.configSource).toBe("studio");
+    expect(config.llm.configSource).toBe("env");
     expect(config.llm.model).toBe("");
     expect(config.llm.baseUrl).toBe("");
     expect(launchStudio).toHaveBeenCalledTimes(1);
@@ -77,7 +77,7 @@ describe("tui command", () => {
     await program.parseAsync(["studio"], { from: "user" });
 
     const config = JSON.parse(await readFile(join(tempDir, "inkos.json"), "utf-8"));
-    expect(config.llm.configSource).toBe("studio");
+    expect(config.llm.configSource).toBe("env");
     expect(launchStudio).toHaveBeenCalledTimes(1);
     const [calledRoot, calledPort] = launchStudio.mock.calls[0] as unknown as [string, string];
     expect(realpathSync(calledRoot)).toBe(realpathSync(tempDir));

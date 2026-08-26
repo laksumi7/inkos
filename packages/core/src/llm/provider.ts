@@ -38,11 +38,22 @@ export type OnStreamProgress = (progress: StreamProgress) => void;
 
 const INKOS_USER_AGENT = "InkOS/1.3.5";
 const UNKNOWN_MODEL_FALLBACK_MAX_TOKENS = 8192 * 3;
-const TRANSIENT_LLM_RETRIES = 2;
-const DEFAULT_FIRST_STREAM_EVENT_TIMEOUT_MS = 120_000;
-const DEFAULT_STREAM_IDLE_TIMEOUT_MS = 90_000;
-const DEFAULT_PIPELINE_FIRST_STREAM_EVENT_TIMEOUT_MS = 300_000;
-const DEFAULT_PIPELINE_STREAM_IDLE_TIMEOUT_MS = 180_000;
+// Free-tier providers (OpenRouter shared pools) routinely 429/503 for tens of
+// seconds. Owner directive: be generous — more retries, longer backoff.
+function transientLlmRetries(): number {
+  return readEnvInt("INKOS_LLM_TRANSIENT_RETRIES", 4);
+}
+const RETRY_BACKOFF_SCHEDULE_MS = [3_000, 8_000, 20_000, 45_000];
+const DEFAULT_FIRST_STREAM_EVENT_TIMEOUT_MS = 180_000;
+const DEFAULT_STREAM_IDLE_TIMEOUT_MS = 180_000;
+const DEFAULT_PIPELINE_FIRST_STREAM_EVENT_TIMEOUT_MS = 600_000;
+const DEFAULT_PIPELINE_STREAM_IDLE_TIMEOUT_MS = 300_000;
+
+function readEnvInt(name: string, fallback: number): number {
+  const raw = process.env[name];
+  const parsed = raw ? Number.parseInt(raw, 10) : NaN;
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback;
+}
 
 export interface StreamDeadlineOptions {
   readonly firstEventTimeoutMs?: number;
@@ -766,7 +777,7 @@ async function withTransientLLMRetry<T>(
 ): Promise<T> {
   const enabled = options?.enabled ?? true;
   let lastError: unknown;
-  for (let attempt = 0; attempt <= TRANSIENT_LLM_RETRIES; attempt++) {
+  for (let attempt = 0; attempt <= transientLlmRetries(); attempt++) {
     options?.signal?.throwIfAborted();
     try {
       return await run(attempt + 1);
@@ -774,14 +785,15 @@ async function withTransientLLMRetry<T>(
       lastError = error;
       if (
         !enabled
-        || attempt >= TRANSIENT_LLM_RETRIES
+        || attempt >= transientLlmRetries()
         || !isRetryableLLMError(error)
       ) {
         throw error;
       }
       // Back off before retrying — immediate re-fire on a 429/503 just makes it
-      // worse. Linear is enough for a 2-retry budget (~0.8s, ~1.6s).
-      await abortableDelay(800 * (attempt + 1), options?.signal);
+      // worse. Free-tier pools need tens of seconds to drain; use the schedule
+      // (3s → 8s → 20s → 45s) so a transient overload recovers mid-run.
+      await abortableDelay(RETRY_BACKOFF_SCHEDULE_MS[Math.min(attempt, RETRY_BACKOFF_SCHEDULE_MS.length - 1)], options?.signal);
     }
   }
   throw lastError;

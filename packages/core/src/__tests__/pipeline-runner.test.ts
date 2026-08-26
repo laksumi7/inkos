@@ -1829,8 +1829,8 @@ describe("PipelineRunner", () => {
         }),
         lengthSpec: expect.objectContaining({
           target: 220,
-          softMin: 190,
-          softMax: 250,
+          softMin: 176,
+          softMax: 264,
         }),
       });
     } finally {
@@ -2064,8 +2064,8 @@ describe("PipelineRunner", () => {
 
   it("records a length warning when repair still misses the hard range", async () => {
     const { root, runner, state, bookId } = await createRunnerFixture();
-    const overlongDraft = "冗余句子。".repeat(60);
-    const stillOverHard = "仍然过长。".repeat(70);
+    const overlongDraft = "冗余句子。".repeat(80);
+    const stillOverHard = "仍然过长。".repeat(90);
 
     vi.spyOn(WriterAgent.prototype, "writeChapter").mockResolvedValue(
       createWriterOutput({

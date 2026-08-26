@@ -17,7 +17,7 @@ describe("project bootstrap", () => {
     await rm(tempDir, { recursive: true, force: true });
   });
 
-  it("creates a minimal Studio-first project when none exists", async () => {
+  it("creates an env-first project when no global config exists", async () => {
     const { ensureProjectDirectoryInitialized } = await import("../project-bootstrap.js");
 
     const initialized = await ensureProjectDirectoryInitialized(tempDir, { language: "ko" });
@@ -26,7 +26,7 @@ describe("project bootstrap", () => {
     const config = JSON.parse(await readFile(join(tempDir, "inkos.json"), "utf-8"));
     expect(config.name).toMatch(/^inkos-bootstrap-/);
     expect(config.version).toBe("0.1.0");
-    expect(config.llm.configSource).toBe("studio");
+    expect(config.llm.configSource).toBe("env");
     expect(config.llm.service).toBe("custom");
     expect(config.llm.model).toBe("");
     expect(config.llm.baseUrl).toBe("");

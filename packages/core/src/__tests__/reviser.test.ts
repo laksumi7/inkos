@@ -224,7 +224,7 @@ describe("ReviserAgent", () => {
       expect(systemPrompt).toContain("=== PATCHES ===");
       expect(systemPrompt).not.toContain("=== REVISED_CONTENT ===");
       expect(userPrompt).toContain("Target length: 220");
-      expect(userPrompt).toContain("Acceptable range: 190-250");
+      expect(userPrompt).toContain("Acceptable range: 176-264");
     } finally {
       await rm(root, { recursive: true, force: true });
     }

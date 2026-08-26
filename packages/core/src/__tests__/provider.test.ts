@@ -7,6 +7,9 @@ import {
 } from "../llm/provider.js";
 import { runWithAgentTrajectory } from "../llm/agent-trajectory.js";
 
+process.env.INKOS_LLM_TRANSIENT_RETRIES = "2";
+
+
 // ── Mock @mariozechner/pi-ai ──────────────────────────────────────────────────
 // We intercept streamSimple so tests don't hit the network.
 

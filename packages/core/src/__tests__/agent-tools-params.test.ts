@@ -133,7 +133,7 @@ describe("architect agent — BookConfig construction", () => {
     await tool.execute("tc2b", { agent: "architect", instruction: "写一本都市重生爽文", title: "回到二零零八" });
     const [bookConfig] = initBookMock.mock.calls[0];
     expect(bookConfig.language).toBe("ko");
-    expect(bookConfig.chapterWordCount).toBe(3000);
+    expect(bookConfig.chapterWordCount).toBe(5000);
   });
 
   it("normalizes unsupported platform names to other during architect creation", async () => {

@@ -6,10 +6,12 @@ const REFERENCE_TARGET = 2200;
 const SOFT_RANGE_DELTA = 300;
 const HARD_RANGE_DELTA = 600;
 
-// Per-chapter length default in the book's native unit: Chinese counts characters (3000字),
-// English counts words (~2000 ≈ a 3000-char chapter). One cross-language number would mis-scale —
-// 3000 read as English words runs ~50% long, and the hard-range guard then force-expands correct chapters.
-export const DEFAULT_CHAPTER_LENGTH_KO = 3000;
+// Korean web-novel band (owner spec): target 5000자 -> acceptable 3000–7000,
+// i.e. soft ±20%, hard ±40% of target. Proportional at every target size.
+
+// Per-chapter length default in the book's native unit: Korean counts characters,
+// English counts words. One cross-language number would mis-scale.
+export const DEFAULT_CHAPTER_LENGTH_KO = 5000;
 export const DEFAULT_CHAPTER_LENGTH_EN = 2000;
 
 export function defaultChapterLength(language: LengthLanguage = "ko"): number {
@@ -47,8 +49,12 @@ export function buildLengthSpec(
   target: number,
   language: LengthLanguage = "ko",
 ): LengthSpec {
-  const softDelta = scaleRangeDelta(target, SOFT_RANGE_DELTA);
-  const hardDelta = Math.max(softDelta, scaleRangeDelta(target, HARD_RANGE_DELTA));
+  const ko = resolveLengthCountingMode(language) === "ko_chars";
+  const { softDelta: koSoft, hardDelta: koHard } = koRangeDeltas(target);
+  const softDelta = ko ? koSoft : scaleRangeDelta(target, SOFT_RANGE_DELTA);
+  const hardDelta = ko
+    ? Math.max(koSoft, koHard)
+    : Math.max(softDelta, scaleRangeDelta(target, HARD_RANGE_DELTA));
   const softMin = Math.max(1, target - softDelta);
   const softMax = target + softDelta;
   const hardMin = Math.max(1, target - hardDelta);
@@ -66,6 +72,14 @@ export function buildLengthSpec(
 
 function scaleRangeDelta(target: number, referenceDelta: number): number {
   return Math.max(1, Math.floor((target * referenceDelta) / REFERENCE_TARGET));
+}
+
+/** Korean chapters use a wider owner-specified band: soft ±20%, hard ±40%. */
+function koRangeDeltas(target: number): { softDelta: number; hardDelta: number } {
+  return {
+    softDelta: Math.max(1, Math.round(target * 0.2)),
+    hardDelta: Math.max(1, Math.round(target * 0.4)),
+  };
 }
 
 export function isOutsideSoftRange(

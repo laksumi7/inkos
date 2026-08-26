@@ -17,9 +17,9 @@ describe("length metrics", () => {
   });
 
   it("defaults chapter length to the language-native unit", () => {
-    expect(defaultChapterLength("ko")).toBe(3000);
+    expect(defaultChapterLength("ko")).toBe(5000);
     expect(defaultChapterLength("en")).toBe(2000);
-    expect(defaultChapterLength()).toBe(3000);
+    expect(defaultChapterLength()).toBe(5000);
   });
 
   it("counts prose only for markdown-shaped Chinese chapters", () => {
@@ -41,10 +41,10 @@ describe("length metrics", () => {
 
     expect(spec).toEqual({
       target: 2200,
-      softMin: 1900,
-      softMax: 2500,
-      hardMin: 1600,
-      hardMax: 2800,
+      softMin: 1760,
+      softMax: 2640,
+      hardMin: 1320,
+      hardMax: 3080,
       countingMode: "ko_chars",
     });
   });
@@ -62,18 +62,20 @@ describe("length metrics", () => {
   it("scales the conservative bands for smaller targets", () => {
     const spec = buildLengthSpec(220, "ko");
 
-    expect(spec.softMin).toBe(190);
-    expect(spec.softMax).toBe(250);
-    expect(spec.hardMin).toBe(160);
-    expect(spec.hardMax).toBe(280);
+    expect(spec.softMin).toBe(176);
+    expect(spec.softMax).toBe(264);
+    expect(spec.hardMin).toBe(132);
+    expect(spec.hardMax).toBe(308);
   });
 
   it("detects soft and hard range drift", () => {
     const spec = buildLengthSpec(2200, "ko");
 
-    expect(isOutsideSoftRange(1800, spec)).toBe(true);
+    expect(isOutsideSoftRange(1700, spec)).toBe(true);   // < softMin 1760
+    expect(isOutsideSoftRange(1800, spec)).toBe(false);
     expect(isOutsideSoftRange(2200, spec)).toBe(false);
-    expect(isOutsideHardRange(1500, spec)).toBe(true);
+    expect(isOutsideHardRange(1300, spec)).toBe(true);   // < hardMin 1320
+    expect(isOutsideHardRange(1500, spec)).toBe(false);
     expect(isOutsideHardRange(2200, spec)).toBe(false);
   });
 
