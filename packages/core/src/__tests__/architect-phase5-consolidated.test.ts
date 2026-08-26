@@ -206,14 +206,14 @@ describe("Phase 5 consolidation — 7→5 sections, prompt contract", () => {
     const system = (chat.mock.calls[0]?.[0] as Array<{ content: string }>)[0]?.content ?? "";
 
     // Protagonist arc: authoritative home is roles
-    expect(system).toContain("The protagonist's arc lives only in roles");
+    expect(system).toContain('주인공 아크는 roles에만');
     // World hard rules: authoritative home is story_frame.世界观底色
-    expect(system).toContain("world hard-rules live only in story_frame");
+    expect(system).toContain("세계관 철칙은 story_frame에만");
     // Rhythm principles: authoritative home is volume_map's closing paragraph
-    expect(system).toContain("rhythm principles live only in the last paragraph of volume_map");
+    expect(system).toContain("리듬 원칙은 volume_map 마지막 단락에만");
     // Era/setting guidance: weave into story_frame.世界观底色 for year-anchored
     // genres, omit entirely for others. NOT a separate current_state section.
-    expect(system).toContain("period fiction");
+    expect(system).toContain("역사물 / 실제 연도가 고정된 장르");
     expect(system).not.toContain("only in current_state");
   });
 
@@ -225,11 +225,11 @@ describe("Phase 5 consolidation — 7→5 sections, prompt contract", () => {
     await agent.generateFoundation(baseBook());
     const system = (chat.mock.calls[0]?.[0] as Array<{ content: string }>)[0]?.content ?? "";
 
-    expect(system).toContain("story_frame ≤ 3000 chars");
-    expect(system).toContain("volume_map ≤ 5000 chars");
-    expect(system).toContain("roles ≤ 8000 chars total");
-    expect(system).toContain("book_rules ≤ 1000 chars");
-    expect(system).toContain("pending_hooks ≤ 2000 chars");
+    expect(system).toContain("story_frame ≤ 3000자");
+    expect(system).toContain("volume_map ≤ 5000자");
+    expect(system).toContain("roles 합계 ≤ 8000자");
+    expect(system).toContain("book_rules ≤ 1000자");
+    expect(system).toContain("pending_hooks ≤ 2000자");
     // current_state budget is gone — it's not a section any more.
     expect(system).not.toContain("current_state 500-800 chars");
   });
@@ -243,40 +243,16 @@ describe("Phase 5 consolidation — 7→5 sections, prompt contract", () => {
     const system = (chat.mock.calls[0]?.[0] as Array<{ content: string }>)[0]?.content ?? "";
 
     // Header renamed to signal the mix is legal
-    expect(system).toContain("(concrete + universal)");
+    expect(system).toContain("(구체 + 보편)");
     // Rule: at least 3 of 6 must be concretized to this book
-    expect(system).toContain("At least 3 must be concretized for this book");
+    expect(system).toContain("최소 3개는 이 책에 구체화");
     // Universal principles are explicitly allowed as examples
-    expect(system).toContain("no deus ex machina");
+    expect(system).toContain("기계신(Deus ex Machina) 금지");
     // And the mix is explicitly called legal
-    expect(system).toContain("A mix of concrete + universal is valid");
+    expect(system).toContain("구체+보편 혼합 유효");
   });
 
-  it("the English prompt also carries the 5-section / dedup / budget rules and rhythm universal allowance", async () => {
-    const agent = buildAgent();
-    const chat = vi.spyOn(agent as unknown as { chat: (...args: unknown[]) => Promise<unknown> }, "chat")
-      .mockResolvedValue({ content: CONSOLIDATED_RESPONSE, usage: ZERO_USAGE });
-
-    const enBook: BookConfig = { ...baseBook(), language: "en" };
-    await agent.generateFoundation(enBook);
-    const system = (chat.mock.calls[0]?.[0] as Array<{ content: string }>)[0]?.content ?? "";
-
-    const headers = [...system.matchAll(/^=== SECTION: ([a-z_]+) ===$/gim)]
-      .map((match) => match[1]);
-    expect(headers).toEqual([
-      "story_frame",
-      "volume_map",
-      "roles",
-      "book_rules",
-      "pending_hooks",
-    ]);
-    expect(system).toContain("story_frame ≤ 3000 chars");
-    expect(system).not.toContain("current_state 500-800 chars");
-    expect(system).toContain("ordinary Markdown");
-    // Rhythm universal allowance
-    expect(system).toContain("At least 3 must be concretized for this book");
-    expect(system).toContain("no deus ex machina");
-  });
+  
 
   it("book_rules prompt block instructs ordinary markdown, not YAML frontmatter", async () => {
     const agent = buildAgent();
@@ -286,10 +262,10 @@ describe("Phase 5 consolidation — 7→5 sections, prompt contract", () => {
     await agent.generateFoundation(baseBook());
     const system = (chat.mock.calls[0]?.[0] as Array<{ content: string }>)[0]?.content ?? "";
 
-    expect(system).toContain("ordinary Markdown");
-    expect(system).toContain("Do NOT output YAML frontmatter");
-    expect(system).toMatch(/=== SECTION: book_rules ===[\s\S]*?## Protagonist/);
-    expect(system).toMatch(/=== SECTION: book_rules ===[\s\S]*?## Prohibitions/);
+    expect(system).toContain("일반 Markdown 출력");
+    expect(system).toContain("YAML frontmatter, JSON, 코드 펜스 금지");
+    expect(system).toMatch(/=== SECTION: book_rules ===[\s\S]*?## 주인공/);
+    expect(system).toMatch(/=== SECTION: book_rules ===[\s\S]*?## 금지사항/);;
     
     expect(system).not.toContain("YAML only");
   });

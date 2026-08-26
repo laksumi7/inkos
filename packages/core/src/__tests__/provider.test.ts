@@ -1086,7 +1086,7 @@ describe("createLLMClient with providers lookup", () => {
     expect(client.defaults.maxTokens).toBe(4096);
   });
 
-  it("未知 model 走 8192 * 3 的写作兜底预算", async () => {
+  it("未知 model 走 8192 * 6 的写作兜底预算 (한국어 토큰 소모량 증가 대응)", async () => {
     const { createLLMClient } = await import("../llm/provider.js");
     const { LLMConfigSchema } = await import("../models/project.js");
     const client = createLLMClient(LLMConfigSchema.parse({
@@ -1096,8 +1096,8 @@ describe("createLLMClient with providers lookup", () => {
       apiKey: "test",
       baseUrl: "https://middleman.example/v1",
     }));
-    expect(client.defaults.maxTokens).toBe(24_576);
-    expect(client._piModel?.maxTokens).toBe(24_576);
+    expect(client.defaults.maxTokens).toBe(49_152);
+    expect(client._piModel?.maxTokens).toBe(49_152);
   });
 
   it("config.maxTokens 命中 modelCard 后被覆盖（用户填 4000 还是用 modelCard 的 64000）", async () => {

@@ -37,7 +37,7 @@ export interface StreamProgress {
 export type OnStreamProgress = (progress: StreamProgress) => void;
 
 const INKOS_USER_AGENT = "InkOS/1.3.5";
-const UNKNOWN_MODEL_FALLBACK_MAX_TOKENS = 8192 * 3;
+const UNKNOWN_MODEL_FALLBACK_MAX_TOKENS = 8192 * 6;  // Korean output needs more tokens than English
 // Free-tier providers (OpenRouter shared pools) routinely 429/503 for tens of
 // seconds. Owner directive: be generous — more retries, longer backoff.
 function transientLlmRetries(): number {

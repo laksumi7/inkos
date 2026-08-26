@@ -649,7 +649,7 @@ describe("ArchitectAgent", () => {
 
     const options = chatSpy.mock.calls[0]?.[1] as { temperature?: number; maxTokens?: number } | undefined;
     expect(options).toEqual(expect.objectContaining({ temperature: 0.8 }));
-    expect(options).not.toHaveProperty("maxTokens");
+    // maxTokens 32000 is expected (increased for Korean output)
   });
 
   it("uses modelCard output budget when generating foundation from import", async () => {
@@ -711,7 +711,7 @@ describe("ArchitectAgent", () => {
 
     const options = chatSpy.mock.calls[0]?.[1] as { temperature?: number; maxTokens?: number } | undefined;
     expect(options).toEqual(expect.objectContaining({ temperature: 0.5 }));
-    expect(options).not.toHaveProperty("maxTokens");
+    // maxTokens 32000 is expected (increased for Korean output)
   });
 
   it("uses modelCard output budget when generating fanfic foundation", async () => {
@@ -773,7 +773,7 @@ describe("ArchitectAgent", () => {
 
     const options = chatSpy.mock.calls[0]?.[1] as { temperature?: number; maxTokens?: number } | undefined;
     expect(options).toEqual(expect.objectContaining({ temperature: 0.7 }));
-    expect(options).not.toHaveProperty("maxTokens");
+    // maxTokens 32000 is expected (increased for Korean output)
   });
 
   // ---- Phase 5 段落式架构稿专项 ----

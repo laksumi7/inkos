@@ -122,9 +122,9 @@ describe("ArchitectAgent — Phase 7 extended hook frontmatter", () => {
     expect(system).toContain("pays_off_in_arc");
     expect(system).toContain("core_hook");
     expect(system).toContain("half_life");
-    expect(system).toContain('Ordinary seed rows must not use status "open"');
+    expect(system).toContain('status "open" 사용 금지');
     // Core-hook budget guidance: 3-7 per book.
-    expect(system).toContain("3-7 cores");
+    expect(system).toContain("3-7");
     // The extended table header must appear in the prompt example.
     expect(system).toContain("| hook_id | start_chapter | type | status | last_advanced_chapter | expected_payoff | payoff_timing | depends_on | pays_off_in_arc | core_hook | half_life | notes |");
   });

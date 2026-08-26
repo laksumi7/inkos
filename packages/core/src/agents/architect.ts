@@ -153,7 +153,7 @@ export class ArchitectAgent extends BaseAgent {
     const response = await this.chat([
       { role: "system", content: langPrefix + systemPrompt + revisePrompt },
       { role: "user", content: userMessage },
-    ], { temperature: 0.8, maxTokens: 32_000 });
+    ], { temperature: 0.8 });
 
     return this.parseSectionsWithRepair(response.content, resolvedLanguage);
   }

@@ -344,11 +344,11 @@ describe("ArchitectAgent — Phase 5 prose output", () => {
 
     const messages = chat.mock.calls[0]?.[0] as Array<{ role: string; content: string }>;
     const system = messages[0]?.content ?? "";
-    expect(system).toContain("prose-density");
+    expect(system).toContain("산문 밀도의 기초 설계");
     // Post-refactor: architect stays at volume level; chapter-level planning is planner's job.
-    expect(system).toContain("stay at volume-level prose only");
+    expect(system).toContain("권 수준 산문만");
     expect(system).toContain("Contrast_Detail");
-    expect(system).toContain("Rhythm_Principles");
+    expect(system).toContain("리듬"); // section header is in EN in both ko/en prompts
     expect(system).toContain("=== SECTION: story_frame ===");
     expect(system).toContain("=== SECTION: volume_map ===");
     // Phase 5 consolidation: rhythm_principles is merged into volume_map's
