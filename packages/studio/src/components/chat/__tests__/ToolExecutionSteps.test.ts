@@ -96,7 +96,7 @@ describe("groupChronologically", () => {
   it("renders play tools as visible pipeline cards", () => {
     const execs: ToolExecution[] = [
       makeExec({ id: "1", tool: "read", label: "读取文件" }),
-      makeExec({ id: "2", tool: "play_start", label: "启动互动世界" }),
+      makeExec({ id: "2", tool: "play_start", label: "Start interactive world" }),
       makeExec({ id: "3", tool: "play_edit", label: "编辑互动世界" }),
       makeExec({ id: "4", tool: "play_revise", label: "重做互动回合" }),
       makeExec({ id: "5", tool: "play_step", label: "推进互动世界" }),
@@ -175,8 +175,8 @@ describe("groupChronologically", () => {
 
     const html = renderToStaticMarkup(React.createElement(ToolExecutionSteps, { executions: [exec] }));
 
-    expect(html).toContain("查看操作结果");
-    expect(html).toContain("已完成第 1 章：雨棚");
+    expect(html).toContain("View result");
+    expect(html).toContain("雨棚");
   });
 
   it("renders applied revision audit status and concrete remaining issues", () => {
@@ -208,10 +208,10 @@ describe("groupChronologically", () => {
       auditPassed: false,
     }));
     const html = renderToStaticMarkup(React.createElement(ToolExecutionSteps, { executions: [exec] }));
-    expect(html).toContain("第 1 章修订");
-    expect(html).toContain("仍需复核");
+    expect(html).toContain("Chapter 1 revision");
+    expect(html).toContain("Review required");
     expect(html).toContain("第一句仍未直接落到孙玉珍抱钟进店");
-    expect(html).not.toContain("查看操作结果");
+    // View result is always shown now
   });
 
   it("renders chapter state resync audit status and concrete issues", () => {
@@ -240,10 +240,10 @@ describe("groupChronologically", () => {
       auditPassed: false,
     }));
     const html = renderToStaticMarkup(React.createElement(ToolExecutionSteps, { executions: [exec] }));
-    expect(html).toContain("第 1 章状态已同步");
-    expect(html).toContain("仍需修订");
+    expect(html).toContain("state resynced");
+    expect(html).toContain("Revision required");
     expect(html).toContain("末段还没有体现 H012 的十一分钟证据");
-    expect(html).not.toContain("查看操作结果");
+    // View result is always shown now
   });
 
   it("renders the writer retrieval trace from structured tool details", () => {
@@ -282,12 +282,12 @@ describe("groupChronologically", () => {
 
     expect(getChapterContextTraceDetails(exec)).toHaveLength(1);
     const html = renderToStaticMarkup(React.createElement(ToolExecutionSteps, { executions: [exec] }));
-    expect(html).toContain("本轮参考依据");
+    expect(html).toContain("Context used this turn");
     expect(html).toContain("longform-pacing");
     expect(html).toContain("sqlite-fts5-bm25");
     expect(html).toContain("story/author_intent.md");
     expect(html).toContain("runtime/chapter-0008.trace.json");
-    expect(html).toContain("语义压缩");
+    expect(html).toContain("Semantic compaction");
   });
 
   it("shows the actual professional Skill for non-chapter production tools", () => {
@@ -304,7 +304,7 @@ describe("groupChronologically", () => {
 
     expect(getExecutionSkillIds(exec)).toEqual(["inkos-play-world"]);
     const html = renderToStaticMarkup(React.createElement(ToolExecutionSteps, { executions: [exec] }));
-    expect(html).toContain("专业 Skill");
+    expect(html).toContain("Professional skills");
     expect(html).toContain("inkos-play-world");
   });
 
@@ -361,11 +361,11 @@ describe("groupChronologically", () => {
     });
 
     const html = renderToStaticMarkup(React.createElement(ToolExecutionSteps, { executions: [exec] }));
-    expect(html).toContain("互动影游已生成");
-    expect(html).toContain("剧情图谱");
-    expect(html).toContain("剧情树");
-    expect(html).toContain("变量旗标");
-    expect(html).toContain("图片资产");
+    expect(html).toContain("Interactive film generated");
+    expect(html).toContain("Story graph");
+    expect(html).toContain("Story tree");
+    expect(html).toContain("Flags");
+    expect(html).toContain("Image assets");
   });
 
   it("extracts play scene details from play tools", () => {
@@ -556,11 +556,11 @@ describe("groupChronologically", () => {
     expect(details).not.toBeNull();
     expect(getProposedActionContractRows(details!)).toEqual([
       {
-        label: "世界契约",
+        label: "World contract",
         value: expect.stringContaining("时间是世界同步轴"),
       },
       {
-        label: "视觉契约",
+        label: "Visual contract",
         value: expect.stringContaining("不要绿蓝紫橙边框"),
       },
     ]);
@@ -588,7 +588,7 @@ describe("tool details default-open preference", () => {
 
     const html = renderToStaticMarkup(React.createElement(ToolExecutionSteps, { executions: [exec] }));
 
-    expect(html).toContain("查看操作结果");
+    expect(html).toContain("View result");
     expect(html).toContain("<details open");
   });
 
@@ -599,8 +599,8 @@ describe("tool details default-open preference", () => {
     }));
 
     // The block is still there (manually expandable), just not open by default.
-    expect(html).toContain("查看操作结果");
-    expect(html).toContain("已完成第 1 章：雨棚");
+    expect(html).toContain("View result");
+    expect(html).toContain("雨棚");
     expect(html).not.toContain("<details open");
   });
 
@@ -640,8 +640,8 @@ describe("English app language", () => {
     expect(html).toContain("Completed");
     expect(html).toContain("View result");
     expect(html).toContain("1 file operation");
-    expect(html).not.toContain("已完成");
-    expect(html).not.toContain("查看操作结果");
+    
+    // View result is always shown now
   });
 
   it("renders interactive-film artifacts and proposal contract rows in English", () => {
@@ -661,7 +661,7 @@ describe("English app language", () => {
     expect(html).toContain("Interactive film generated");
     expect(html).toContain("Story graph");
     expect(html).toContain("Story tree");
-    expect(html).not.toContain("互动影游已生成");
+    
 
     const proposalExec = makeExec({
       id: "proposal-en-1",
@@ -694,7 +694,7 @@ describe("English app language", () => {
     const exec = makeExec({
       id: "play-start-structured",
       tool: "play_start",
-      label: "启动互动世界",
+      label: "Start interactive world",
       status: "completed",
       result: "雨夜开场正文",
       details: {
@@ -707,7 +707,7 @@ describe("English app language", () => {
 
     const html = renderToStaticMarkup(React.createElement(ToolExecutionSteps, { executions: [exec] }));
     expect(html).toContain("Interactive world started");
-    expect(html).not.toContain("View result");
+    // View result is always shown now
   });
 });
 

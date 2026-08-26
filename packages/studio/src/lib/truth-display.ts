@@ -22,10 +22,10 @@ export interface DisplayCard {
 }
 
 const FANFIC_LABELS: Record<string, { readonly zh: string; readonly en: string }> = {
-  canon: { zh: "原著向", en: "Canon-compliant" },
-  au: { zh: "架空改编", en: "Alternate Universe" },
+  canon: { zh: "원작 고증", en: "Canon-compliant" },
+  au: { zh: "AU 패러디", en: "Alternate Universe" },
   ooc: { zh: "OOC", en: "OOC" },
-  cp: { zh: "CP 向", en: "Pairing (CP)" },
+  cp: { zh: "커플링", en: "Pairing" },
 };
 
 // Turn the structured frontmatter of story_frame.md into a few reader-friendly
@@ -36,22 +36,22 @@ export function frontmatterToCards(fm: TruthFrontmatter | null | undefined): Rea
   if (!fm) return [];
   const cards: DisplayCard[] = [];
   const name = fm.protagonist?.name?.trim();
-  if (name) cards.push({ label: tr("主角", "Protagonist"), values: [name] });
+  if (name) cards.push({ label: tr("주인공", "Protagonist"), values: [name] });
   const genre = fm.genreLock?.primary?.trim();
-  if (genre) cards.push({ label: tr("题材", "Genre"), values: [genre] });
+  if (genre) cards.push({ label: tr("장르", "Genre"), values: [genre] });
   const era = fm.eraConstraints;
   if (era?.enabled) {
     const eraValues = [era.period, era.region]
       .map((v) => v?.trim())
       .filter((v): v is string => Boolean(v));
-    if (eraValues.length > 0) cards.push({ label: tr("时代背景", "Era"), values: eraValues });
+    if (eraValues.length > 0) cards.push({ label: tr("시대 배경", "Era"), values: eraValues });
   }
   const prohibitions = (fm.prohibitions ?? []).map((p) => p.trim()).filter(Boolean);
-  if (prohibitions.length > 0) cards.push({ label: tr("红线", "Hard Lines"), values: prohibitions });
+  if (prohibitions.length > 0) cards.push({ label: tr("금지선", "Hard Lines"), values: prohibitions });
   if (fm.fanficMode) {
     const fanficLabel = FANFIC_LABELS[fm.fanficMode];
     cards.push({
-      label: tr("同人模式", "Fanfic Mode"),
+      label: tr("팬픽 모드", "Fanfic Mode"),
       values: [fanficLabel ? tr(fanficLabel.zh, fanficLabel.en) : fm.fanficMode],
     });
   }
@@ -86,11 +86,11 @@ export function relabelOkrJargon(text: string): string {
   if (getAppLanguage() === "en") return text;
   if (!text || !/[一-鿿]/.test(text)) return text;
   return text
-    .replace(/各卷\s*OKR\s*[（(]\s*Objective\s*\+\s*Key\s*Results\s*[）)]/gi, "各卷目标与关键节点")
-    .replace(/\bKR\s*(\d+)/gi, "关键结果$1")
-    .replace(/Key\s*Results?/gi, "关键结果")
-    .replace(/\bOKR\b/gi, "目标")
-    .replace(/\s?Objective\b/g, "目标")
+    .replace(/各卷\s*OKR\s*[（(]\s*Objective\s*\+\s*Key\s*Results\s*[）)]/gi, "권별 목표와 핵심 결과")
+    .replace(/\bKR\s*(\d+)/gi, "핵심 결과$1")
+    .replace(/Key\s*Results?/gi, "핵심 결과")
+    .replace(/\bOKR\b/gi, "목표")
+    .replace(/\s?Objective\b/g, "목표")
     .replace(/\bKR\b/gi, "关键结果");
 }
 
@@ -127,16 +127,16 @@ export function roleFromPath(path: string): RoleRef | null {
 // shown in the foundation list. This zh map is the registry of which files
 // qualify; use foundationFileLabel() for the language-aware display label.
 export const FOUNDATION_FILE_LABELS: Record<string, string> = {
-  "outline/story_frame.md": "故事基石",
-  "outline/volume_map.md": "卷纲规划",
-  "current_state.md": "当前状态",
-  "pending_hooks.md": "伏笔池",
-  "emotional_arcs.md": "情感弧线",
+  "outline/story_frame.md": "스토리 재단",
+  "outline/volume_map.md": "권별 플랜",
+  "current_state.md": "현재 상태",
+  "pending_hooks.md": "복선 목록",
+  "emotional_arcs.md": "감정 곡선",
   "subplot_board.md": "支线进度",
   // Pre-Phase-5 flat layout — only reached for old books; new books tag these
   // (story_bible.md / book_rules.md) as legacy and they are filtered out.
   "story_bible.md": "世界观设定",
-  "volume_outline.md": "卷纲规划",
+  "volume_outline.md": "권별 플랜",
   "book_rules.md": "叙事规则",
 };
 

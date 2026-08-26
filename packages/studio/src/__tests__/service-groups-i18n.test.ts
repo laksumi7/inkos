@@ -10,9 +10,9 @@ afterEach(() => {
 
 describe("service-groups i18n", () => {
   it("默认（zh）返回中文标签", () => {
-    expect(getGroupLabel("overseas")).toBe("海外原厂");
-    expect(getGroupShortLabel("aggregator")).toBe("聚合");
-    expect(getGroupDescription("aggregator")).toContain("聚合国内外主流模型");
+    expect(getGroupLabel("overseas")).toBe("International providers");
+    expect(getGroupShortLabel("aggregator")).toBe("Aggregator");
+    expect(getGroupDescription("aggregator")).toContain("Aggregates");
     expect(getGroupDescription("overseas")).toBeNull();
   });
 
@@ -27,7 +27,7 @@ describe("service-groups i18n", () => {
 describe("service quick links i18n", () => {
   it("默认（zh）返回中文标签，en 分支返回英文标签，href 不变", () => {
     const zhLinks = getServiceQuickLinks("kkaiapi");
-    expect(zhLinks.map((l) => l.label)).toEqual(["官网", "API 文档", "模型/价格"]);
+    expect(zhLinks.map((l) => l.label)).toEqual(["Website", "API docs", "Models & pricing"]);
 
     setAppLanguage("en");
     const enLinks = getServiceQuickLinks("kkaiapi");

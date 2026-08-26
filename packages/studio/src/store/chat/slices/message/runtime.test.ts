@@ -310,18 +310,18 @@ describe("markRunningToolsFailed", () => {
       parts: [{ type: "tool", execution: running }],
     };
 
-    const messages = markRunningToolsFailed([message], "已由用户停止", 20);
+    const messages = markRunningToolsFailed([message], "Stopped by user", 20);
 
     expect(messages[0]?.toolExecutions?.[0]).toMatchObject({
       status: "error",
-      error: "已由用户停止",
+      error: "Stopped by user",
       completedAt: 20,
     });
     expect(messages[0]?.parts?.[0]).toMatchObject({
       type: "tool",
       execution: {
         status: "error",
-        error: "已由用户停止",
+        error: "Stopped by user",
         completedAt: 20,
       },
     });

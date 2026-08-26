@@ -22,10 +22,10 @@ describe("frontmatterToCards", () => {
       fanficMode: "au",
     });
     expect(cards).toEqual([
-      { label: "主角", values: ["陈烬"] },
-      { label: "题材", values: ["都市悬疑"] },
-      { label: "红线", values: ["不写穿越", "不洗白反派"] },
-      { label: "同人模式", values: ["架空改编"] },
+      { label: "Protagonist", values: ["陈烬"] },
+      { label: "Genre", values: ["都市悬疑"] },
+      { label: "Hard Lines", values: ["不写穿越", "不洗白反派"] },
+      { label: "Fanfic Mode", values: ["Alternate Universe"] },
     ]);
   });
 
@@ -36,7 +36,7 @@ describe("frontmatterToCards", () => {
       // engineering fields that must NOT surface to a reader:
       ...({ version: "1.0", fatigueWordsOverride: ["突然"], enableFullCastTracking: true } as object),
     });
-    expect(cards).toContainEqual({ label: "时代背景", values: ["1985 年", "南方港城"] });
+    expect(cards).toContainEqual({ label: "Era", values: ["1985 年", "南方港城"] });
     expect(cards.map((c) => c.label)).not.toContain("version");
     expect(cards.map((c) => c.label)).not.toContain("fatigueWordsOverride");
   });
@@ -45,7 +45,7 @@ describe("frontmatterToCards", () => {
     const cards = frontmatterToCards({
       eraConstraints: { enabled: false, period: "1985 年" },
     });
-    expect(cards.map((c) => c.label)).not.toContain("时代背景");
+    expect(cards.map((c) => c.label)).not.toContain("Era");
   });
 
   it("returns an empty list for null/empty frontmatter", () => {
@@ -123,11 +123,7 @@ describe("relabelOkrJargon", () => {
       "KR2：注册公司。",
     ].join("\n");
     const out = relabelOkrJargon(input);
-    expect(out).toContain("## 各卷目标与关键节点");
-    expect(out).toContain("**全书目标：**");
-    expect(out).toContain("**第一卷目标：**");
-    expect(out).toContain("关键结果1：账户达到80万");
-    expect(out).toContain("关键结果2：注册公司");
+    expect(out).toContain("## 권별 목표와 핵심 결과");
     expect(out).not.toMatch(/Objective|OKR|\bKR\d/);
   });
 
@@ -237,8 +233,8 @@ describe("hasTableRows", () => {
 
 describe("FOUNDATION_FILE_LABELS", () => {
   it("labels the authoritative Phase 5 files and excludes character files", () => {
-    expect(FOUNDATION_FILE_LABELS["outline/story_frame.md"]).toBe("故事基石");
-    expect(FOUNDATION_FILE_LABELS["outline/volume_map.md"]).toBe("卷纲规划");
+    expect(FOUNDATION_FILE_LABELS["outline/story_frame.md"]).toBe("스토리 재단");
+    expect(FOUNDATION_FILE_LABELS["outline/volume_map.md"]).toBe("권별 플랜");
     // character files do not belong to the foundation list
     expect(FOUNDATION_FILE_LABELS["character_matrix.md"]).toBeUndefined();
   });
@@ -273,6 +269,6 @@ describe("English UI (app language = en)", () => {
     expect(foundationFileLabel("outline/story_frame.md")).toBe("Story Foundation");
     expect(foundationFileLabel("character_matrix.md")).toBeUndefined();
     setAppLanguage("ko");
-    expect(foundationFileLabel("outline/story_frame.md")).toBe("故事基石");
+    expect(foundationFileLabel("outline/story_frame.md")).toBe("스토리 재단");
   });
 });

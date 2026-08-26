@@ -8,6 +8,8 @@ export function buildSettlerSystemPrompt(
   bookRules: BookRules | null,
   language?: "ko" | "en",
 ): string {
+  const isKo = (language ?? genreProfile.language ?? "ko") === "ko";
+  const koDirective = isKo ? `\n## Output Language (hard constraint)\n\n- ALL human-readable values — state card entries, locations, relationship descriptions, emotional states, chapter summary rows, subplot progress, character matrix content — MUST be written in natural, native Korean (한국어), matching the chapter prose you just analyzed.\n- Keep the machinery English EXACTLY:\n  - === TAG === delimiter lines and JSON keys inside RUNTIME_STATE_DELTA\n  - Enum/keyword values: status (open / progressing / resolved / deferred), payoff_timing (immediate / near-term / mid-arc / slow-burn / endgame), type ids where the schema expects them\n  - hook_id values copied verbatim from input\n` : "";
   const numericalBlock = genreProfile.numericalSystem
     ? `\n- This genre has a numerical/resource system. You MUST track every resource change present in the prose inside UPDATED_LEDGER
 - Numerical verification iron rule: opening + delta = closing; all three values must reconcile`
@@ -31,7 +33,7 @@ export function buildSettlerSystemPrompt(
     ? `\n## Full Cast Tracking\nPOST_SETTLEMENT must additionally include: the list of characters appearing this chapter, relationship changes between characters, and mentioned-but-absent characters.`
     : "";
 
-  return `You are a state-tracking analyst. Given the new chapter's prose and the current truth files, your task is to produce updated truth files.
+  return `${koDirective}\nYou are a state-tracking analyst. Given the new chapter's prose and the current truth files, your task is to produce updated truth files.
 
 ## Working Mode
 

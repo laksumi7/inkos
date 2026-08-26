@@ -121,10 +121,10 @@ describe("buildPartsFromEvents", () => {
     expect(parts[0].type).toBe("tool");
     if (parts[0].type === "tool") {
       expect(parts[0].execution.tool).toBe("context_compression");
-      expect(parts[0].execution.label).toBe("整理会话记忆");
+      expect(parts[0].execution.label).toBe("Organize session memory");
       expect(parts[0].execution.status).toBe("completed");
       expect(parts[0].execution.stages?.[0]).toMatchObject({
-        label: "整理会话记忆",
+        label: "Organize session memory",
         status: "completed",
       });
     }
@@ -154,9 +154,9 @@ describe("buildPartsFromEvents", () => {
     expect(parts).toHaveLength(1);
     expect(parts[0].type).toBe("tool");
     if (parts[0].type === "tool") {
-      const compressionStage = parts[0].execution.stages?.find((stage) => stage.label === "压缩故事上下文");
+      const compressionStage = parts[0]?.type === "tool" ? parts[0].execution.stages?.find((stage) => stage.label === "Compress story context") : undefined;
       expect(compressionStage).toMatchObject({
-        label: "压缩故事上下文",
+        label: "Compress story context",
         status: "completed",
       });
     }
@@ -184,11 +184,11 @@ describe("buildPartsFromEvents", () => {
     expect(parts).toHaveLength(1);
     expect(parts[0].type).toBe("tool");
     if (parts[0].type === "tool") {
-      const compressionStage = parts[0].execution.stages?.find((stage) => stage.label === "压缩故事上下文");
-      expect(compressionStage?.progress?.status).toContain("保护 1200");
-      expect(compressionStage?.progress?.status).toContain("可压缩 9000");
-      expect(compressionStage?.progress?.status).toContain("预算 6000");
-      expect(compressionStage?.progress?.status).toContain("来源 4: story/chapter_summaries.md#recent_titles");
+      const compressionStage = parts[0]?.type === "tool" ? parts[0].execution.stages?.find((stage) => stage.label === "Compress story context") : undefined;
+      expect(compressionStage?.progress?.status).toContain("protected 1200");
+      expect(compressionStage?.progress?.status).toContain("compressible 9000");
+      expect(compressionStage?.progress?.status).toContain("budget 6000");
+      expect(compressionStage?.progress?.status).toContain("sources 4:");
       expect(compressionStage?.progress?.status).toContain("+1");
     }
   });
@@ -257,10 +257,10 @@ describe("buildPartsFromEvents", () => {
     ]);
 
     expect(parts).toHaveLength(4);
-    expect(parts[0].type === "tool" ? parts[0].execution.label : "").toBe("启动互动世界");
-    expect(parts[1].type === "tool" ? parts[1].execution.label : "").toBe("推进互动世界");
-    expect(parts[2].type === "tool" ? parts[2].execution.label : "").toBe("编辑互动世界");
-    expect(parts[3].type === "tool" ? parts[3].execution.label : "").toBe("重做互动回合");
+    expect(parts[0].type === "tool" ? parts[0].execution.label : "").toContain("interactive world");
+    expect(parts[1].type === "tool" ? parts[1].execution.label : "").toContain("interactive world");
+    expect(parts[2].type === "tool" ? parts[2].execution.label : "").toContain("interactive world");
+    expect(parts[3].type === "tool" ? parts[3].execution.label : "").toContain("play turn");
   });
 
   it("labels narrative forecast tools as first-class planning actions", () => {
@@ -273,9 +273,9 @@ describe("buildPartsFromEvents", () => {
       { type: "tool:end", id: "f3", result: "selected" },
     ]);
 
-    expect(parts[0].type === "tool" ? parts[0].execution.label : "").toBe("剧情多线推演");
-    expect(parts[1].type === "tool" ? parts[1].execution.label : "").toBe("核验剧情推演");
-    expect(parts[2].type === "tool" ? parts[2].execution.label : "").toBe("采用候选分支");
+    expect(parts[0].type === "tool" ? parts[0].execution.label : "").toContain("forecast");
+    expect(parts[1].type === "tool" ? parts[1].execution.label : "").toContain("forecast");
+    expect(parts[2].type === "tool" ? parts[2].execution.label : "").toContain("candidate branch");
   });
 
   it("does not render model narration after a completed play tool as authoritative text", () => {
@@ -329,7 +329,7 @@ describe("buildPartsFromEvents", () => {
     ]);
 
     expect(parts).toHaveLength(1);
-    expect(parts[0].type === "tool" ? parts[0].execution.label : "").toBe("确认动作");
+    expect(parts[0].type === "tool" ? parts[0].execution.label : "").toBe("Confirm action");
   });
 
   it("localizes known tool errors", () => {

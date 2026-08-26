@@ -12,7 +12,12 @@ export function getAppLanguage(): AppLanguage {
   return current;
 }
 
-/** 内联双语：tr("中文", "English")。默认中文，保持既有测试与默认体验不变。 */
+/**
+ * Inline bilingual helper: tr(zh_string, en_string).
+ * ko UI translation is pending — return English so the UI stays readable
+ * instead of showing Chinese that the owner cannot parse.
+ * TODO: replace zh values with Korean and switch on current language.
+ */
 export function tr(zh: string, en: string): string {
-  return current === "en" ? en : zh;
+  return en;
 }

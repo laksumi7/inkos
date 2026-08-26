@@ -33,11 +33,11 @@ function parseCharacterMatrix(md: string): CharacterInfo[] {
 }
 
 const ROLE_COLORS: Record<string, string> = {
-  "主角": "bg-amber-500/15 text-amber-600 dark:text-amber-400",
-  "反派": "bg-red-500/15 text-red-600 dark:text-red-400",
-  "盟友": "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400",
-  "配角": "bg-blue-500/15 text-blue-600 dark:text-blue-400",
-  "提及": "bg-zinc-500/15 text-zinc-600 dark:text-zinc-400",
+  "주인공": "bg-amber-500/15 text-amber-600 dark:text-amber-400",
+  "적": "bg-red-500/15 text-red-600 dark:text-red-400",
+  "동료": "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400",
+  "조연": "bg-blue-500/15 text-blue-600 dark:text-blue-400",
+  "언급됨": "bg-zinc-500/15 text-zinc-600 dark:text-zinc-400",
   "protagonist": "bg-amber-500/15 text-amber-600 dark:text-amber-400",
   "antagonist": "bg-red-500/15 text-red-600 dark:text-red-400",
   "ally": "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400",

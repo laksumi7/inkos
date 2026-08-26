@@ -203,8 +203,11 @@ export class ChapterAnalyzerAgent extends BaseAgent {
     const numericalBlock = genreProfile.numericalSystem
       ? "\n- This genre tracks numerical/resources systems; UPDATED_LEDGER must capture every resource change shown in the chapter."
       : "\n- This genre has no numerical system; leave UPDATED_LEDGER empty.";
+    const koDirective = language === "ko"
+      ? "\n## Output Language (hard constraint)\n\n- ALL human-readable values — state card entries, locations, relationship descriptions, emotional states, summary rows, character matrix content — MUST be written in natural, native Korean, matching the chapter prose.\n- Keep machinery English exactly: === TAG === lines, table column headers, JSON keys, enum keywords (open / progressing / resolved / deferred; payoff_timing enums), hook_id values verbatim.\n"
+      : "";
 
-    return `You are a fiction continuity analyst. Analyze a finished chapter, extract every state change, and update the tracking files.
+    return `${koDirective}\nYou are a fiction continuity analyst. Analyze a finished chapter, extract every state change, and update the tracking files.
 
 ## Working Mode
 

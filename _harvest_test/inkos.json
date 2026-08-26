@@ -1,7 +1,7 @@
 {
   "name": "harvest-test",
   "version": "0.1.0",
-  "language": "en",
+  "language": "ko",
   "llm": {
     "provider": "custom",
     "service": "custom",

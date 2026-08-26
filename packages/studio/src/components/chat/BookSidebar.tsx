@@ -67,7 +67,7 @@ function renderTruthBody(
   if (file === "emotional_arcs.md" && !hasTableRows(content)) {
     return (
       <p className="text-[14px] leading-6 text-muted-foreground/60 italic">
-        还没有情感弧线记录。开始写作后，这里会记录角色在各章的情绪变化。
+        아직 감정 곡선 기록이 없습니다. 집필이 시작되면 캐릭터의 감정 변화가 여기에 기록됩니다.
       </p>
     );
   }

@@ -448,7 +448,12 @@ overall_score calibration:
 - 75-84: Noticeable problems but the story backbone holds, needs revision but not urgent
 - 65-74: Multiple issues hurt the reading experience, pacing or continuity has gaps
 - < 65: Structural breakdown, needs major rewrite
-Score holistically — do not let a single minor issue tank the score.`
+Score holistically — do not let a single minor issue tank the score.
+
+## Output Language
+- Write every issue description and suggestion in natural, native Korean (한국어) — the author reads these directly.
+- Keep category names, severity values, repair_scope values, and the JSON structure in English exactly as specified.
+`;
     const systemPrompt = await this.withPromptPackGuidance(systemPromptBase, "longform.auditor");
 
     const ledgerBlock = gp.numericalSystem

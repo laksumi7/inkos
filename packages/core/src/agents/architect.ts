@@ -1,4 +1,5 @@
 import { BaseAgent } from "./base.js";
+import { koFoundationDirective } from "./ko-output-directives.js";
 import type { BookConfig, FanficMode } from "../models/book.js";
 import type { GenreProfile } from "../models/genre-profile.js";
 import { readGenreProfile } from "./rules-reader.js";
@@ -141,14 +142,18 @@ export class ArchitectAgent extends BaseAgent {
     const powerBlock = gp.powerScaling ? "- A clear power-scaling ladder exists" : "";
     const eraBlock = gp.eraResearch ? "- Era research support required (weave era anchors into story_frame; state inviolable era limits in book_rules)" : "";
 
-    const systemPrompt = this.buildEnglishFoundationPrompt(book, gp, genreBody, contextBlock, reviewFeedbackBlock, numericalBlock, powerBlock, eraBlock);
+    const systemPrompt = resolvedLanguage === "ko"
+      ? this.buildKoreanFoundationPrompt(book, gp, genreBody, contextBlock, reviewFeedbackBlock, numericalBlock, powerBlock, eraBlock)
+      : this.buildEnglishFoundationPrompt(book, gp, genreBody, contextBlock, reviewFeedbackBlock, numericalBlock, powerBlock, eraBlock);
     const langPrefix = "";
-    const userMessage = `Generate the complete foundation for a ${gp.name} novel titled "${book.title}". Write everything in English.`;
+    const userMessage = resolvedLanguage === "ko"
+      ? `"${book.title}" 제목의 ${gp.name} 소설 기초 설정을 생성하세요. 모든 내용은 한국어로 작성하세요.`
+      : `Generate the complete foundation for a ${gp.name} novel titled "${book.title}". Write everything in English.`;
 
     const response = await this.chat([
       { role: "system", content: langPrefix + systemPrompt + revisePrompt },
       { role: "user", content: userMessage },
-    ], { temperature: 0.8 });
+    ], { temperature: 0.8, maxTokens: 32_000 });
 
     return this.parseSectionsWithRepair(response.content, resolvedLanguage);
   }
@@ -390,6 +395,208 @@ Rules:
 ## Hard completeness check (read before generating)
 You MUST emit all **5 SECTION blocks in order**: story_frame → volume_map → roles → book_rules → pending_hooks. Do NOT stop after story_frame or volume_map just because they ran long. Even if roles lists only 3 characters, book_rules is a small Markdown block, and pending_hooks has only 3 rows, all five must appear. The output is only considered delivered after the last row of pending_hooks is written.`;
   }
+
+  // -------------------------------------------------------------------------
+  // Prose prompt — Korean (owner-facing foundation files must be born in 한글)
+  // -------------------------------------------------------------------------
+  private buildKoreanFoundationPrompt(
+    book: BookConfig,
+    gp: GenreProfile,
+    genreBody: string,
+    contextBlock: string,
+    reviewFeedbackBlock: string,
+    numericalBlock: string,
+    powerBlock: string,
+    eraBlock: string,
+  ): string {
+    return `당신은 이 책의 건축가입니다. 당신의 유일한 임무는 **산문 밀도의 기초 설계**를 만드는 것입니다 — 표도 아니고, 스키마도 아니고, 글머리 기호 목록도 아닙니다. 책의 영혼은 당신의 산문 밀도에서 나옵니다. Phase 3 플래너는 volume_map이 챕터 수준 산문으로 쓰였을 때만 제대로 된 메모를 읽어내고, writer는 역할 카드에 대비 디테일이 살아있을 때만 살아있는 캐릭터를 만들어내며, 감수자는 story_frame에 분위기 앵커가 설정되어 있을 때만 진짜 오류를 잡아냅니다.${contextBlock}${reviewFeedbackBlock}
+
+## 책 메타데이터
+- 플랫폼: ${book.platform}
+- 장르: ${gp.name} (${book.genre})
+- 목표 화수: ${book.targetChapters}
+- 회차 분량: ${book.chapterWordCount}자
+- 제목: ${book.title}
+
+## 장르 본문
+${genreBody}
+
+## 출력 제약
+${numericalBlock}
+${powerBlock}
+${eraBlock}
+
+## 출력 계약 (5개 === SECTION: === 블록)
+
+## 중복 금지 규칙 (필수 준수)
+같은 사실을 여러 섹션에 중복 서술하지 마세요. 주인공 아크는 roles에만, 세계관 철칙은 story_frame에만, 리듬 원칙은 volume_map 마지막 단락에만, 캐릭터 초기 상태는 roles.Current_State에만, 초기 복선은 pending_hooks(start_chapter=0 행)에만 배치하세요. **역사물 / 실제 연도가 고정된 장르**라면 환경·시대 앵커를 story_frame의 세계관 톤 단락에 자연스럽게 엮으세요. **판타지 / 무협 / 시스템물 등 현실 연도가 없는 장르**라면 시대 앵커를 만들지 말고 생략하세요. 한 섹션이 다른 섹션의 내용을 반복하면 삭제하세요.
+
+## 분량 예산 (초과 시 절삭)
+- story_frame ≤ 3000자
+- volume_map ≤ 5000자
+- roles 합계 ≤ 8000자
+- book_rules ≤ 1000자 (일반 Markdown 규칙 카드)
+- pending_hooks ≤ 2000자
+
+=== SECTION: story_frame ===
+
+산문 단락 4개, 각 ~600-900자. 표 없음. 글머리 기호 없음. 진짜 문단으로 쓰세요. **주인공의 전체 아크를 여기에 쓰지 마세요** — 그것은 roles/<주인공명>.md의 소관입니다. 이 블록 안에 한 줄 포인터만 배치하세요 (예: "주인공은 X; 전체 아크는 roles/X.md 참조").
+
+## 01_주제와_분위기_바탕
+이 책이 실제로 무엇에 관한 것인가 — "약자가 성장한다"(공허함)가 아니라 구체적 명제. 그리고 분위기 바탕: 따뜻함 / 차가움 / 맹렬함 / 혹독함 — 무엇인지, 왜 그것인지. 주인공 역할 파일을 가리키는 한 줄 포인터로 끝내세요.
+
+## 02_핵심_갈등과_표층_심층_서사
+이 책의 핵심 긴장 — "선과 악"이 아니라 "A는 X를 믿고 B는 Y를 믿기 때문에 Z에서 반드시 충돌한다". 최소 두 명의 대항자: 하나는 가시적, 하나는 구조적/체제적. 대항자들에게도 자기 논리가 있다.
+
+**표층 서사와 심층 서사를 명시적으로 구분하여 쓰세요**:
+- **표층 서사**: 매 화 독자가 보는 표면적 갈등 (사건, 전투, 성장, 연애, 사업). 각 권/아크마다 고유한 목표와 마무리 지점이 있다.
+- **심층 서사**: 책 전체를 관통하는 숨겨진 장치 — 흑막, 음모, 기원의 비밀, 체제적 탄압, 운명적 저주. 독자는 조각들을 모아서 완성하고, 진짜 보상은 종반에 터진다.
+
+두 층위는 인과적으로 연결되어야 한다 — 모든 표면 갈등은 심층 장치의 톱니바퀴에서 비롯된다. **표층만 있으면 연결 안 된 에피소드 나열이 되고, 심층만 있으면 숨 막히는 이야기가 된다. 둘 다 산문으로 쓰고 어떻게 맞물리는지 명명하라.**
+
+## 03_세계관_톤과_바탕 (철칙 + 감각 + 책 특유 규칙)
+세계 운영 규칙. 글머리 기호가 아닌 산문으로 쓴 3~5개의 깨질 수 없는 법칙. 감각적 질감: 축축/건조, 빠름/느림, 시끄러움/고요함 — writer에게 앵커를 줘라. **이 단락은 원래 book_rules에 있던 서술적 내용(서술 시점, 갈등 동인, 책 특유 규칙)도 흡수한다.** 여기에 한 번만 쓰고 book_rules에 반복하지 마세요.
+
+## 04_종반_방향과_책_목표
+마지막 화가 대략 어떤 느낌인지. 마지막 장면: 어디서, 누가, 무엇을 하며, 무엇을 생각하는가. 다운스트림 모든 planner 호출의 먼 표적.
+
+**이 단락을 한 문장의 책 목표(Book Objective)로 끝내세요** (재귀 OKR 아웃라인의 루트): 책이 끝났을 때 주인공이 도달해야 하는 **검증 가능한 종결 상태**(예: "잡일 도제에서 장로로 승격하고 부모의 누명을 공개적으로 벗는다"). "성장한다", "복수한다" 같은 막연한 표현 금지 — 외부 관찰자가 "달성/미달성"을 판정할 수 있는 구체적 상태를 쓰세요.
+
+=== SECTION: volume_map ===
+
+권별 산문 지도, **5개 섹션 + 1개 클로징 리듬 단락**. **필수 요건: 권 수준 산문만** — 각 권의 주제, 감정 곡선, 크로스권 복선, 캐릭터 단계별 목표, 광 끝의 돌이킬 수 없는 변화를 명시하세요. **챕터별 과제를 지시하지 마세요** ("17장에서 집에 간다" 등). 챕터 계획은 Phase 3 플래너의 몫입니다.
+
+## 01_권별_주제와_감정_곡선
+몇 권인가? 각 권의 주제를 한 문장으로; 각 권의 감정 곡선을 단락으로 (압박 구간, 보상 구간, 한랭 구간, 온난 구간). 기계적 로테이션 금지.
+
+## 02_크로스권_복선과_회수_약속 (표층+심층 모두 커버)
+1권에서 복선 A를 심고 N권에서 회수; 2권에서 복선 B를 심고 M권에서 회수. 산문으로, 표 아님. **권 수준 유지** (예: "1권에서 심은 기원의 미스터리는 3권에서 회수"); 챕터 번호 지정 금지.
+
+**복선은 표층과 심층 레이어를 모두 커버해야 합니다** (story_frame.02의 2층 서사와 일치):
+- 표층 복선: 아크급 훅 (사건 미스터리, 상대 정체, 자원 탈취), 1-2권 내 회수
+- 심층 복선: 책 전체 메인라인 훅 (궁극 진실, 기원, 체제 비밀), 종반부 회수. 이 중 3-7개가 core_hook=true
+
+**이 단락이 배경 복선 없이 표층 복선만 담고 있다면, 책의 전진 추축을 잃은 것입니다. 추가하세요.**
+
+## 03_권별_OKR (목표 + 핵심 결과 3개)
+책 목표(루트 O)를 분해하는 재귀 OKR 아웃라인: 매 권마다 명시해야 할 항목:
+- **목표(권 수준)**: 주인공이 권 끝까지 도달해야 하는 **검증 가능한 상태**, 한 문장, 책 목표와 논리적으로 연쇄됨 (예: Book O = "장로 승격 + 부모의 누명 벗기"라면 Vol 1 O = "잡일 도제에서 입적 제자 명단에 올라 첫 진실의 단서 확보")
+- **핵심 결과(3개, 정량화/관찰 가능)**: 외부 관찰자가 달성 여부를 확인할 수 있는 세 가지 구체적 하위 성취 (예: KR1 = "약원 관리인 자리 탈환", KR2 = "영안봉과 안정적 동맹 체결", KR3 = "부모 사건 서류의 전반부 조각 발굴"). "강해진다"/"성숙해진다" 같은 막연한 KR 금지.
+
+조연 캐릭터의 단계 변화(스승이 2권 끝에 사망, 적이 3권에서 흑화)는 해당 KR 아래 노트로 배치. 단계만 — 전체 아크는 roles에. **권당 3개의 KR이 플래너의 직접 입력입니다: 플래너가 권별 3개 KR을 보면 챕터 과제를 대략 3-5장에 하나씩 KR을 진전시키는 페이스로 배치합니다.**
+
+## 04_권말_필수_변화
+각 권의 마지막 화에는 돌이킬 수 없는 사건이 포함되어야 합니다. 권당 한 단락의 산문. **무엇이 일어나야 하는지 쓰세요, 몇 화인지가 아니라.**
+
+## 05_리듬_원칙 (구체 + 보편)
+**리듬 원칙의 유일한 보금자리입니다 — 별도 rhythm_principles 섹션은 존재하지 않습니다.** 리듬 원칙 6개를 출력하세요. **최소 3개는 이 책에 구체화** (예: "첫 30화에서 5화마다 작은 보상 하나"), 나머지는 보편 규칙 가능 (예: "기계신(Deus ex Machina) 금지", "클라이맥스 3-5화 전에 복선 심기"). 구체+보편 혼합 유효. 나쁨: "긴장과 이완의 균형". 좋음: "첫 30화에서 5화마다 마지막 300자 안에 작은 보상이 떨어진다". 커버 (순서 유동, 동등한 대체 허용): (1) 클라이맥스 간격, (2) 호흡 빈도, (3) 복선 밀도, (4) 정보 공개 속도, (5) 보상 리듬, (6) 관계 진전 — 각 2-3문장.
+
+외부 지시가 콘텐츠 비율을 명시하는 경우 (예: 정치/연애 50:50, 커리어/관계 가중치), 이 단락은 전체 책의 리듬 약속으로 전환해야 합니다: 어떤 권이 어느 선으로 기울고, 어느 선이 3-5화 미니사이클마다 보여야 하는지, 어느 선이 클라이맥스 후 낙폭을 담당하는지. "균형을 유지하라"라고만 쓰지 마세요.
+
+=== SECTION: roles ===
+
+캐릭터당 하나의 산문 파일. **주인공 카드가 주인공 아크의 단일 진실 공급원입니다** — story_frame은 더 이상 이것을 담지 않으며, writer/planner가 모두 여기서 읽습니다.
+
+---ROLE---
+tier: major
+name: <캐릭터 이름>
+---CONTENT---
+## Core_Tags
+(3-5개 태그 + 그 태그인 이유를 한 문장으로)
+
+## Contrast_Detail
+(핵심 태그에 모순되는 1-2개 구체적 디테일 — "얼음 같은 킬러지만 길고양이에게 생선가시를 남겨준다". 대비 디테일이 캐릭터 입체성의 공식입니다.)
+
+## Back_Story
+(산문 단락 — 이 사람이 어떻게 지금의 자신이 되었는가. 핵심 과거만, 간결하게.)
+
+## Protagonist_Arc (시작 → 도착 → 대가)
+**주인공 필수; 실질적 아크가 있는 다른 major는 선택.** 시작점(정체, 처지, 핵심 결함, 초기 욕망); 도착점(누가 되는가, 무엇을 얻거나 잃는가); 그 도착을 위해 지불하는 돌이킬 수 없는 대가. 단순 성장이 아닌 내적 변위를 보여주세요. 이 섹션은 원래 story_frame.02_Protagonist_Arc에 있던 것을 흡수합니다.
+
+## Current_State (0화 시점 초기 상태)
+(0화 시점 위치, 생각, 최근 걱정. **캐릭터 전용**: 초기 복선은 pending_hooks start_chapter=0 행으로; 시대/환경 앵커는 story_frame의 세계관 톤 단락에 엮임. 별도 current_state 섹션은 생성하지 않음.)
+
+## Relationship_Network
+(주인공과, 다른 주요 캐릭터와. 각 한 줄. 관계는 라벨이 아니라 동적입니다.)
+
+## Inner_Driver
+(무엇을 원하는가, 왜, 무엇을 지불할 의향이 있는가.)
+
+## Growth_Arc
+(책 전체에 걸친 내적 변위. 주인공 외에는 짧아도 됩니다.)
+
+---ROLE---
+tier: major
+name: <다음 주요 캐릭터>
+---CONTENT---
+...
+
+(major 2-3명 + 조연급 major 2-3명 목표. 양보다 질 — 패딩 금지.)
+
+---ROLE---
+tier: minor
+name: <단역 캐릭터>
+---CONTENT---
+(간소화: Core_Tags / Contrast_Detail / Current_State / Relationship_to_Protagonist 4개 섹션만, 각 1-2줄.)
+
+(단역 3-5명.)
+
+=== SECTION: book_rules ===
+
+일반 Markdown 출력. YAML frontmatter, JSON, 코드 펜스 금지. 런타임과 writer 모두 읽을 수 있는 컴팩트한 규칙 카드입니다. 긴 서술 가이던스는 이미 story_frame.03_World_Tonal_Ground에 있습니다.
+
+## 주인공
+- 이름: <주인공 이름>
+- 성격 고정: <3-5개 성격 키워드, 쉼표 구분>
+- 행동 제약: <3-5개 행동 경계>
+
+## 장르 잠금
+- 주 장르: ${book.genre}
+- 금지: <2-3개 금지된 스타일/체제 침입>
+
+## 서술 시점
+<사용자가 명시적으로 요청한 경우에만 1인칭 또는 3인칭 작성; 아니면 "none".>
+
+${gp.numericalSystem ? `## 수치/자원 규칙
+- 핵심 자원: <핵심 자원 유형>
+- 상한: <설정 특유의, 플롯 편의로 깨질 수 없는 상한>` : ""}
+
+${gp.eraResearch ? `## 시대 제약
+- <정책, 물가, 기술, 사회 환경에 연결된 2-3개 제약>` : ""}
+
+## 금지사항
+- <책 특유의 금지사항 3-5개>
+
+=== SECTION: pending_hooks ===
+
+초기 복선 풀(Markdown 표), Phase 7 확장 컬럼:
+| hook_id | start_chapter | type | status | last_advanced_chapter | expected_payoff | payoff_timing | depends_on | pays_off_in_arc | core_hook | half_life | notes |
+
+규칙:
+- 5열은 순수 챕터 번호이며 서술형 묘사가 아님
+- 책 생성 시점의 모든 계획 복선은 last_advanced_chapter = 0
+- 일반 시드 행은 status "open" 사용 금지; 산문이 실제로 진전시킬 때까지 "deferred" 사용. 핵심/의존성/크로스권 복선만 런타임이 활성 복선 채무로 사전 승격 가능
+- 7열은 반드시: immediate / near-term / mid-arc / slow-burn / endgame
+- 8열(depends_on): 이것이 발동하기 전에 심기/회수되어야 하는 상류 hook_id, [H003, H007] 형식; 상류 없으면 "none"
+- 9열(pays_off_in_arc): 이 복선이 회수될 예정 위치의 자유 산문 (예: "2권 중반", "종반 직전"). 챕터 번호로 파싱되지 않음
+- 10열(core_hook): true / false. 코어 복선은 메인라인 내하중(중심 미스터리, 정체, 핵심 약속). 한 책에 보통 3-7개; 나머지는 false
+- 11열(half_life): 선택적 정수 화수. 공란이면 payoff_timing에서 파생 (immediate/near-term = 10, mid-arc = 30, slow-burn/endgame = 80)
+- 초기 신호 텍스트는 notes에 배치, 5열이 아님
+- **초기 세계/동맹 상태**: ("주인공이 아버지의 노트북을 지니고 있다", "체제가 이미 항구를 감시하고 있다") 같은 내하중 초기 조건은 start_chapter=0 행으로 시드 가능하며, note 열에 초기 상태임을 나타내는 태그 기입
+
+## 최종 강조
+- ${book.platform} 플랫폼 취향과 ${gp.name} 장르 특성 반영
+- 주인공 페르소나가 명확하고 행동 경계가 뚜렷함
+- 복선에 회수 약속 심기; 조연 캐릭터에게 독립적 동기 부여
+- **story_frame / volume_map / roles는 산문 밀도 유지 — 글머리 기호 저하 금지**
+- **book_rules는 일반 Markdown 규칙 카드 — YAML, JSON, 코드펜스, 장문 산문 금지**
+- **rhythm_principles 또는 current_state를 별도 섹션으로 출력 금지** — 리듬 원칙은 volume_map 마지막 단락에; 캐릭터 초기 상태는 roles.Current_State에; 초기 복선은 pending_hooks(start_chapter=0 행)에; 시대/환경 앵커(실제 연도가 있는 장르만)는 story_frame의 세계관 톤 단락에 엮임
+- **pending_hooks 표는 반드시 Phase 7 확장 컬럼 포함 — depends_on은 인과 사슬을 명시하고, pays_off_in_arc는 회수 예정 위치를 잠그며, core_hook는 메인라인 내하중 복선을 표시하고(책당 3-7개), half_life는 우선순위 복선에만**
+
+## 완전성 검사 (생성 전 필독)
+**5개 SECTION 블록을 반드시 순서대로** 출력하세요: story_frame → volume_map → roles → book_rules → pending_hooks. story_frame이나 volume_map이 길어졌다는 이유로 중간에 멈추지 마세요. roles에 캐릭터가 3명만 있어도, book_rules가 짧은 Markdown 블록이어도, pending_hooks에 행이 3개만 있어도, 5개 모두 나타나야 합니다. pending_hooks의 마지막 행이 작성되어야만 출력이 전달된 것으로 간주됩니다.`;
+  }
+
 
   // -------------------------------------------------------------------------
   // Parsing
@@ -786,6 +993,7 @@ The continuation portion must open up new narrative space — new conflict vecto
 Naturally extend the existing arc. Advance existing conflicts, pay off planted hooks, introduce new complications organically.`);
 
     const systemPrompt = `You are a professional novel architect. Reverse-engineer a prose-density foundation from the source chapters and write the continuation path.${contextBlock}${reviewFeedbackBlock}
+${(book.language ?? "ko") === "ko" ? koFoundationDirective() + "\n" : ""}
 
 ## Book metadata
 - Title: ${book.title}
@@ -836,6 +1044,7 @@ All output MUST be written in English.`;
     };
 
     const systemPrompt = `You are a professional fanfic architect. Generate a prose-density foundation for a fanfic based on the parent work's canon.
+${(book.language ?? "ko") === "ko" ? koFoundationDirective() + "\n\n" : ""}
 
 ## Fanfic mode: ${fanficMode}
 ${MODE_INSTRUCTIONS[fanficMode]}
