@@ -6658,13 +6658,19 @@ export async function startStudioServer(
       }
     });
 
-    // SPA fallback — serve index.html for all non-API routes
+    // SPA fallback — serve index.html for all non-API routes.
+    // Read from disk per request so a rebuild takes effect without restarting
+    // the server (hashed asset names change on every build).
     const indexPath = joinPath(options.staticDir!, "index.html");
     if (existsSync(indexPath)) {
-      const indexHtml = await readFileFs(indexPath, "utf-8");
-      app.get("*", (c) => {
+      app.get("*", async (c) => {
         if (c.req.path.startsWith("/api/v1/")) return c.notFound();
-        return c.html(indexHtml);
+        try {
+          const indexHtml = await readFileFs(indexPath, "utf-8");
+          return c.html(indexHtml);
+        } catch {
+          return c.notFound();
+        }
       });
     }
   }
