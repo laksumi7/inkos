@@ -142,8 +142,11 @@ function resolveConfigMode(
   source: unknown,
   services: readonly ServiceConfigEntry[],
 ): LLMConfigMode {
-  if (consumer === "studio") return "studio-project";
+  // Explicit "env" declaration wins over everything: headless/local-LLM projects
+  // declare it precisely so Studio consumers also read INKOS_LLM_* from .env
+  // instead of failing on missing Studio secrets.
   if (source === "env") return "legacy-env";
+  if (consumer === "studio") return "studio-project";
   if (source === "studio" || services.length > 0) return "cli-project";
   return "legacy-env";
 }
