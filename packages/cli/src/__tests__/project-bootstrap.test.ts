@@ -4,16 +4,21 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 
 describe("project bootstrap", () => {
+  const originalGlobalEnvPath = process.env.INKOS_GLOBAL_ENV_PATH;
   const originalHome = process.env.HOME;
   let tempDir: string;
 
   beforeEach(async () => {
     tempDir = await mkdtemp(join(tmpdir(), "inkos-bootstrap-"));
+    // Isolate from any real ~/.inkos/.env so configSource defaults are deterministic
     process.env.HOME = tempDir;
+    process.env.INKOS_GLOBAL_ENV_PATH = join(tempDir, ".inkos", ".env");
   });
 
   afterEach(async () => {
     process.env.HOME = originalHome;
+    if (originalGlobalEnvPath === undefined) delete process.env.INKOS_GLOBAL_ENV_PATH;
+    else process.env.INKOS_GLOBAL_ENV_PATH = originalGlobalEnvPath;
     await rm(tempDir, { recursive: true, force: true });
   });
 

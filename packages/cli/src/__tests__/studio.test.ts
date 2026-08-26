@@ -19,11 +19,15 @@ vi.mock("node:child_process", () => ({
   spawn: spawnMock,
 }));
 
-vi.mock("../utils.js", () => ({
-  findProjectRoot: vi.fn(() => "/project"),
-  log: logMock,
-  logError: logErrorMock,
-}));
+vi.mock("../utils.js", async (importOriginal) => {
+  const actual = await importOriginal();
+  return {
+    ...actual,
+    findProjectRoot: vi.fn(() => "/project"),
+    log: logMock,
+    logError: logErrorMock,
+  };
+});
 
 describe("studio command", () => {
   beforeEach(() => {

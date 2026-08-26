@@ -1,5 +1,6 @@
 import { access, mkdir, readFile, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
+
 import { GLOBAL_ENV_PATH } from "./utils.js";
 
 export interface ProjectBootstrapOptions {
@@ -8,8 +9,10 @@ export interface ProjectBootstrapOptions {
 }
 
 async function hasGlobalConfig(): Promise<boolean> {
+  // INKOS_GLOBAL_ENV_PATH override (tests isolate via this; prod uses ~/.inkos/.env)
+  const globalEnvPath = process.env.INKOS_GLOBAL_ENV_PATH || GLOBAL_ENV_PATH;
   try {
-    const content = await readFile(GLOBAL_ENV_PATH, "utf-8");
+    const content = await readFile(globalEnvPath, "utf-8");
     return content.includes("INKOS_LLM_API_KEY=") && !content.includes("your-api-key-here");
   } catch {
     return false;

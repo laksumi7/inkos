@@ -8,16 +8,24 @@ import { createProgram } from "../program.js";
 describe("tui command", () => {
   const originalArgv = process.argv;
   const originalCwd = process.cwd();
+  const originalGlobalEnv = process.env.INKOS_GLOBAL_ENV_PATH;
+    const originalHome = process.env.HOME;
   let tempDir: string;
 
   beforeEach(async () => {
     tempDir = await mkdtemp(join(tmpdir(), "inkos-default-studio-"));
+    // Isolate from any real ~/.inkos/.env so configSource defaults are deterministic
+    process.env.HOME = tempDir;
+    process.env.INKOS_GLOBAL_ENV_PATH = join(tempDir, ".inkos", ".env");
     process.chdir(tempDir);
   });
 
   afterEach(async () => {
     process.argv = originalArgv;
     process.chdir(originalCwd);
+    process.env.HOME = originalHome;
+    if (originalGlobalEnv === undefined) delete process.env.INKOS_GLOBAL_ENV_PATH;
+    else process.env.INKOS_GLOBAL_ENV_PATH = originalGlobalEnv;
     vi.restoreAllMocks();
     await rm(tempDir, { recursive: true, force: true });
   });
