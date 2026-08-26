@@ -1638,6 +1638,7 @@ interface ServiceConfigEntry {
   name?: string;
   baseUrl?: string;
   models?: string[];
+  modelsExclusive?: boolean;
   temperature?: number;
   apiFormat?: "chat" | "responses";
   stream?: boolean;
@@ -1814,6 +1815,7 @@ function normalizeServiceConfig(raw: unknown): ServiceConfigEntry[] {
         ...(typeof entry.name === "string" && entry.name.length > 0 ? { name: entry.name } : {}),
         ...(typeof entry.baseUrl === "string" && entry.baseUrl.length > 0 ? { baseUrl: entry.baseUrl } : {}),
         ...(Array.isArray(entry.models) ? { models: normalizeServiceModelIds(entry.models) } : {}),
+        ...(entry.modelsExclusive === true ? { modelsExclusive: true as const } : {}),
         ...(typeof entry.temperature === "number" ? { temperature: entry.temperature } : {}),
         ...(entry.apiFormat === "chat" || entry.apiFormat === "responses" ? { apiFormat: entry.apiFormat } : {}),
         ...(typeof entry.stream === "boolean" ? { stream: entry.stream } : {}),
@@ -3883,7 +3885,21 @@ export function createStudioServer(initialConfig: ProjectConfig, root: string, o
       const staticModels = ep.models
         .filter((m) => m.enabled !== false)
         .filter((m) => isTextChatModelId(m.id));
-      const configuredModels = configuredById.get(ep.id)?.models ?? [];
+      const entry = configuredById.get(ep.id);
+      const configuredModels = entry?.models ?? [];
+      // Owner-curated allowlist: when modelsExclusive is set, show ONLY those ids.
+      if (entry?.modelsExclusive && configuredModels.length > 0) {
+        const models = configuredModels.map((id) => {
+          const known = staticModels.find((model) => model.id.toLowerCase() === id.toLowerCase());
+          return {
+            id,
+            name: id,
+            ...(typeof known?.maxOutput === "number" ? { maxOutput: known.maxOutput } : {}),
+            ...(known && known.contextWindowTokens > 0 ? { contextWindow: known.contextWindowTokens } : {}),
+          };
+        });
+        return { service: ep.id, label: ep.label, models };
+      }
       const models = mergeServiceModelIds(staticModels.map((model) => model.id), configuredModels)
         .map((id) => {
           const known = staticModels.find((model) => model.id.toLowerCase() === id.toLowerCase());
@@ -3946,6 +3962,11 @@ export function createStudioServer(initialConfig: ProjectConfig, root: string, o
 
     // No key = no models, except local/self-hosted endpoints such as Ollama.
     if (!apiKey && !apiKeyOptional) {
+      return c.json({ models: configuredModels.map((id) => ({ id, name: id })) });
+    }
+
+    // Owner-curated allowlist short-circuits upstream probing entirely.
+    if (configuredEntry?.modelsExclusive && configuredModels.length > 0) {
       return c.json({ models: configuredModels.map((id) => ({ id, name: id })) });
     }
 

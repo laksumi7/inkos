@@ -47,6 +47,7 @@ interface ServiceConfigEntry {
   readonly name?: string;
   readonly baseUrl?: string;
   readonly models?: readonly string[];
+  readonly modelsExclusive?: boolean;
   readonly temperature?: number;
   readonly maxTokens?: number;
   readonly apiFormat?: "chat" | "responses";

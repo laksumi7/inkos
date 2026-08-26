@@ -9,7 +9,24 @@
     "baseUrl": "http://127.0.0.1:18081/v1",
     "model": "gemma4",
     "apiFormat": "chat",
-    "stream": true
+    "stream": true,
+    "services": [
+      {
+        "name": "OpenRouter",
+        "service": "openrouter",
+        "models": [
+          "stealth/ox-alpha",
+          "nvidia/nemotron-3-ultra-550b-a55b:free",
+          "nvidia/nemotron-3-ultra-550b-a55b"
+        ],
+        "modelsExclusive": true
+      },
+      {
+        "name": "Local Gemma",
+        "service": "custom",
+        "baseUrl": "http://127.0.0.1:18081/v1"
+      }
+    ]
   },
   "notify": [],
   "daemon": {
