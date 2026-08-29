@@ -3288,6 +3288,25 @@ export function createStudioServer(initialConfig: ProjectConfig, root: string, o
 
   // --- Actions ---
 
+  app.get("/api/v1/books/:id/export-download", async (c) => {
+    const id = c.req.param("id");
+    if (!isSafeBookId(id)) return c.json({ error: { code: "INVALID_ID", message: `invalid book id: ${id}` } }, 400);
+    const chapter = c.req.query("chapter") ?? "";
+    if (!/^\d{1,4}$/.test(chapter)) return c.json({ error: { code: "INVALID_CHAPTER", message: "chapter must be numeric" } }, 400);
+    const padded = chapter.padStart(4, "0");
+    const path = join(root, "books", id, "exports", `chapter-${padded}`, `chapter-${padded}-export.md`);
+    const content = await readFile(path, "utf-8").catch(() => null);
+    if (content === null) {
+      return c.json({ error: { code: "NOT_FOUND", message: `export not found for chapter ${chapter}` } }, 404);
+    }
+    return new Response(content, {
+      headers: {
+        "Content-Type": "text/markdown; charset=utf-8",
+        "Content-Disposition": attachmentDisposition(`chapter-${padded}-export.md`),
+      },
+    });
+  });
+
   app.post("/api/v1/books/:id/export-next", async (c) => {
     const id = c.req.param("id");
     const body = await c.req.json<{ wordCount?: number }>().catch(() => ({ wordCount: undefined }));

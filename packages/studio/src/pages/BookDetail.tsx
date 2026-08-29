@@ -139,6 +139,22 @@ export function BookDetail({
     }
     return null;
   }, [sse.messages, bookId]);
+  const lastDownloadedExportSeq = useRef(-1);
+  useEffect(() => {
+    const recent = sse.messages.at(-1);
+    if (!recent || recent.event !== "export:complete") return;
+    if ((recent.data as { bookId?: unknown } | null)?.bookId !== bookId) return;
+    if (recent.seq <= lastDownloadedExportSeq.current) return;
+    lastDownloadedExportSeq.current = recent.seq;
+    const chapterNumber = Number((recent.data as { chapterNumber?: unknown })?.chapterNumber ?? 0);
+    if (!chapterNumber) return;
+    const a = document.createElement("a");
+    a.href = `/api/v1/books/${encodeURIComponent(bookId)}/export-download?chapter=${chapterNumber}`;
+    a.download = "";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }, [sse.messages, bookId]);
   const exporting = exportRequestPending || Boolean(
     exportResult === null && sse.messages.some((m) => m.event === "export:start" && (m.data as { bookId?: unknown })?.bookId === bookId),
   );
@@ -620,10 +636,17 @@ export function BookDetail({
       )}
       {exportResult?.ok && (
         <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/[0.04] px-4 py-3 text-sm">
-          <div className="font-semibold text-emerald-600">
-            제 {exportResult.chapterNumber}화 내보내기 완료 — 웹 LLM에 넣고 받은 답변을 pi에게 전달하세요
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-semibold text-emerald-600">
+              제 {exportResult.chapterNumber}화 내보내기 완료 — 웹 LLM에 넣고 받은 답변을 pi에게 전달하세요
+            </span>
+            <a
+              href={`/api/v1/books/${encodeURIComponent(bookId)}/export-download?chapter=${exportResult.chapterNumber}`}
+              className="shrink-0 rounded border border-emerald-500/30 px-2 py-1 text-xs text-emerald-600 hover:bg-emerald-500/10"
+            >
+              다시 다운로드
+            </a>
           </div>
-          <div className="mt-1 font-mono text-xs opacity-80 break-all">{exportResult.dir}</div>
         </div>
       )}
 

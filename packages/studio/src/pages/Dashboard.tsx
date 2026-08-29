@@ -137,6 +137,22 @@ export function Dashboard({ nav, sse, theme, t }: { nav: Nav; sse: { messages: R
   const logEvents = sse.messages.filter((m) => m.event === "log").slice(-8);
   const progressEvent = sse.messages.filter((m) => m.event === "llm:progress").slice(-1)[0];
 
+  const lastDownloadedExportSeq = useRef(-1);
+  useEffect(() => {
+    const recent = sse.messages.at(-1);
+    if (!recent || recent.event !== "export:complete") return;
+    if (recent.seq <= lastDownloadedExportSeq.current) return;
+    lastDownloadedExportSeq.current = recent.seq;
+    const bookId = String((recent.data as { bookId?: unknown })?.bookId ?? "");
+    const chapterNumber = Number((recent.data as { chapterNumber?: unknown })?.chapterNumber ?? 0);
+    if (!bookId || !chapterNumber) return;
+    const a = document.createElement("a");
+    a.href = `/api/v1/books/${encodeURIComponent(bookId)}/export-download?chapter=${chapterNumber}`;
+    a.download = "";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }, [sse.messages]);
   useEffect(() => {
     const recent = sse.messages.at(-1);
     if (!recent) return;

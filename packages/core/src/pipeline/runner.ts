@@ -1818,6 +1818,7 @@ export class PipelineRunner {
     chapterNumber: number;
     exportDir: string;
     files: ReadonlyArray<{ name: string; path: string }>;
+    downloadName: string;
   }> {
     const releaseLock = await this.state.acquireBookLock(bookId);
     try {
@@ -1869,8 +1870,23 @@ export class PipelineRunner {
         await writeFile(path, content, "utf-8");
         files.push({ name, path });
       }
+      // Single-file bundle for one-click browser download.
+      const downloadName = `chapter-${padded}-export.md`;
+      const combined = [
+        readme,
+        "---", "",
+        "# PART 1 — SYSTEM PROMPT (01-system-prompt.md)", "", bundle.systemPrompt, "",
+        "# PART 2 — USER PROMPT (02-user-prompt.md)", "", bundle.userPrompt, "",
+        "# PART 3 — CONTEXT PACKAGE (03-context-package.md)", "",
+        "```json", writeInput.contextPackage ? JSON.stringify(writeInput.contextPackage, null, 2) : "", "```", "",
+        "# PART 4 — RULE STACK (04-rule-stack.md)", "",
+        "```json", writeInput.ruleStack ? JSON.stringify(writeInput.ruleStack, null, 2) : "", "```",
+      ].join("\n");
+      const downloadPath = join(exportDir, downloadName);
+      await writeFile(downloadPath, combined, "utf-8");
+      files.push({ name: downloadName, path: downloadPath });
       this.config.logger?.info(`[inkos] export-next: chapter ${chapterNumber} -> ${exportDir}`);
-      return { chapterNumber, exportDir, files };
+      return { chapterNumber, exportDir, files, downloadName };
     } finally {
       await releaseLock();
     }
