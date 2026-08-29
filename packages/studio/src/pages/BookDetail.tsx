@@ -128,9 +128,9 @@ export function BookDetail({
       const m = sse.messages[i];
       if ((m.data as { bookId?: unknown } | null)?.bookId !== bookId) continue;
       if (m.event === "export:complete") {
-        const dir = String((m.data as { exportDir?: unknown })?.exportDir ?? "");
+        const orderName = String((m.data as { orderName?: unknown })?.orderName ?? "");
         const chapterNumber = Number((m.data as { chapterNumber?: unknown })?.chapterNumber ?? 0);
-        return { ok: true, dir, chapterNumber, error: null };
+        return { ok: true, orderName, chapterNumber, error: null };
       }
       if (m.event === "export:error") {
         return { ok: false, dir: "", error: String((m.data as { error?: unknown })?.error ?? "export failed") };
@@ -644,7 +644,7 @@ export function BookDetail({
               href={`/api/v1/books/${encodeURIComponent(bookId)}/export-download?chapter=${exportResult.chapterNumber}`}
               className="shrink-0 rounded border border-emerald-500/30 px-2 py-1 text-xs text-emerald-600 hover:bg-emerald-500/10"
             >
-              다시 다운로드
+              다시 다운로드 ({exportResult.orderName})
             </a>
           </div>
         </div>

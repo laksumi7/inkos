@@ -3294,7 +3294,11 @@ export function createStudioServer(initialConfig: ProjectConfig, root: string, o
     const chapter = c.req.query("chapter") ?? "";
     if (!/^\d{1,4}$/.test(chapter)) return c.json({ error: { code: "INVALID_CHAPTER", message: "chapter must be numeric" } }, 400);
     const padded = chapter.padStart(4, "0");
-    const path = join(root, "books", id, "exports", `chapter-${padded}`, `chapter-${padded}-export.md`);
+    const bookRaw = JSON.parse(await readFile(join(root, "books", id, "book.json"), "utf-8").catch(() => "{}")) as { title?: unknown };
+    const title = typeof bookRaw.title === "string" ? bookRaw.title : id;
+    const titleSlug = title.replace(/[\\/:*?"<>|\s]+/g, "_") || id;
+    const orderName = `${titleSlug}_chapter_${padded}_order.md`;
+    const path = join(root, "books", id, "exports", `chapter-${padded}`, orderName);
     const content = await readFile(path, "utf-8").catch(() => null);
     if (content === null) {
       return c.json({ error: { code: "NOT_FOUND", message: `export not found for chapter ${chapter}` } }, 404);
@@ -3302,7 +3306,7 @@ export function createStudioServer(initialConfig: ProjectConfig, root: string, o
     return new Response(content, {
       headers: {
         "Content-Type": "text/markdown; charset=utf-8",
-        "Content-Disposition": attachmentDisposition(`chapter-${padded}-export.md`),
+        "Content-Disposition": attachmentDisposition(orderName),
       },
     });
   });
@@ -3317,7 +3321,7 @@ export function createStudioServer(initialConfig: ProjectConfig, root: string, o
     // but the writer LLM is never called here and story truth files stay untouched.
     const pipeline = new PipelineRunner(await buildPipelineConfig({ bookIdForSettings: id }));
     pipeline.exportNextChapterInputs(id, body.wordCount).then(
-      (r) => broadcast("export:complete", { bookId: id, chapterNumber: r.chapterNumber, exportDir: r.exportDir, files: r.files }),
+      (r) => broadcast("export:complete", { bookId: id, chapterNumber: r.chapterNumber, orderPath: r.orderPath, orderName: r.orderName }),
       (e) => broadcast("export:error", { bookId: id, error: e instanceof Error ? e.message : String(e) }),
     );
 

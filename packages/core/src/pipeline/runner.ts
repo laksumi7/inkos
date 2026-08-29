@@ -1807,18 +1807,18 @@ export class PipelineRunner {
   }
 
   /**
-   * 2026-08-29 owner workflow (manual writer mode): dumps everything write-next
-   * would send the writer LLM (system prompt, user prompt, context package, rule
-   * stack) into exports/chapter-N/ as markdown. No writer LLM call happens here
-   * and story truth files are untouched — the planner may still run because its
-   * intent/plan is part of the context. Bring the finished draft back and the
-   * normal pipeline (settlement/audit/repair/persist) continues from it.
+   * 2026-08-29 owner workflow (manual writer mode): ONE self-contained order
+   * file per chapter. The file begins with the writer prompts (system + user)
+   * so it can be pasted/uploaded to any web LLM as-is; no writer LLM call
+   * happens here and story truth files are untouched. The planner may still
+   * run because its intent/plan is part of the context. Bring the finished
+   * draft back and the normal pipeline continues from it.
    */
   async exportNextChapterInputs(bookId: string, wordCount?: number): Promise<{
     chapterNumber: number;
-    exportDir: string;
-    files: ReadonlyArray<{ name: string; path: string }>;
-    downloadName: string;
+    orderDir: string;
+    orderPath: string;
+    orderName: string;
   }> {
     const releaseLock = await this.state.acquireBookLock(bookId);
     try {
@@ -1839,71 +1839,35 @@ export class PipelineRunner {
       } as WriteChapterInput);
 
       const padded = String(chapterNumber).padStart(4, "0");
-      const exportDir = join(bookDir, "exports", `chapter-${padded}`);
-      await mkdir(exportDir, { recursive: true });
-      const readme = [
-        `# 수동 작가 모드 — 제 ${chapterNumber}화`,
-        "",
-        "이 폴더는 write next가 작가 LLM에게 보낼 모든 것을 담고 있습니다.",
-        "",
-        "## 사용 순서",
-        "",
-        "1. `01-system-prompt.md` 내용을 웹 LLM 지침(system)으로 넣습니다.",
-        "2. `02-user-prompt.md` 내용을 이어서 넣습니다 — 챕터 요구사항/컨텍스트가 전부 들어 있습니다.",
-        "3. `03-context-package.md`, `04-rule-stack.md`는 참고자료입니다. 필요하면 함께 넣으세요.",
-        "4. 답변(챕터 본문 전문)을 `chapter-${padded}-draft.md`로 저장해 pi에게 전달하면,",
-        "   정산(settlement) → 감사(audit) → 수정(repair) → 저장(persist)을 파이프라인이 이어서 처리합니다.",
-        "",
-        "주의: 답변은 02-user-prompt.md가 요구하는 출력 포맷(제목/본문 구조)을 그대로 따라야 합니다.",
-        "",
-      ].join("\n");
-      const entries: ReadonlyArray<readonly [string, string]> = [
-        ["00-README.md", readme],
-        ["01-system-prompt.md", bundle.systemPrompt],
-        ["02-user-prompt.md", bundle.userPrompt],
-        ["03-context-package.md", writeInput.contextPackage ? "```json\n" + JSON.stringify(writeInput.contextPackage, null, 2) + "\n```" : ""],
-        ["04-rule-stack.md", writeInput.ruleStack ? "```json\n" + JSON.stringify(writeInput.ruleStack, null, 2) + "\n```" : ""],
-      ];
-      const files: Array<{ name: string; path: string }> = [];
-      for (const [name, content] of entries) {
-        const path = join(exportDir, name);
-        await writeFile(path, content, "utf-8");
-        files.push({ name, path });
-      }
-      // Single-file bundle for one-click browser download.
-      const downloadName = `chapter-${padded}-export.md`;
-      const combined = [
-        readme,
-        "---", "",
-        "# PART 1 — SYSTEM PROMPT (01-system-prompt.md)", "", bundle.systemPrompt, "",
-        "# PART 2 — USER PROMPT (02-user-prompt.md)", "", bundle.userPrompt, "",
-        "# PART 3 — CONTEXT PACKAGE (03-context-package.md)", "",
-        "```json", writeInput.contextPackage ? JSON.stringify(writeInput.contextPackage, null, 2) : "", "```", "",
-        "# PART 4 — RULE STACK (04-rule-stack.md)", "",
-        "```json", writeInput.ruleStack ? JSON.stringify(writeInput.ruleStack, null, 2) : "", "```",
-      ].join("\n");
-      const downloadPath = join(exportDir, downloadName);
-      await writeFile(downloadPath, combined, "utf-8");
-      files.push({ name: downloadName, path: downloadPath });
+      const titleSlug = book.title.replace(/[\\/:*?"<>|\s]+/g, "_") || bookId;
+      const orderName = `${titleSlug}_chapter_${padded}_order.md`;
+      const orderDir = join(bookDir, "exports", `chapter-${padded}`);
+      await mkdir(orderDir, { recursive: true });
+      const orderPath = join(orderDir, orderName);
+      const orderContent = [
+        bundle.systemPrompt,
+        "---",
+        bundle.userPrompt,
+        "---",
+        "지금 바로 위 지시를 실행하세요. (시스템 프롬프트 = 첫 번째 섹션, 챕터 요청 = 두 번째 섹션)",
+      ].join("\n\n");
+      await writeFile(orderPath, orderContent, "utf-8");
 
-      // Owner directive (2026-08-30): mirror the bundle to a machine-shared dir
-      // (h3family via /mnt/datacenter) so files are reachable without Samba.
+      // Owner directive (2026-08-30): mirror the order file to a machine-shared
+      // dir (h3family data disk) so it is reachable without Samba.
       const copyDir = (process.env["INKOS_EXPORT_COPY_DIR"] ?? "").trim();
       if (copyDir) {
         try {
           const mirror = join(copyDir, `chapter-${padded}`);
           await mkdir(mirror, { recursive: true });
-          for (const [name, content] of entries) {
-            await writeFile(join(mirror, name), content, "utf-8");
-          }
-          await writeFile(join(mirror, downloadName), combined, "utf-8");
+          await writeFile(join(mirror, orderName), orderContent, "utf-8");
           this.config.logger?.info(`[inkos] export-next: mirrored to ${mirror}`);
         } catch (copyError) {
           this.config.logger?.warn(`[inkos] export-next: mirror copy to ${copyDir} failed — ${String(copyError).slice(0, 120)}`);
         }
       }
-      this.config.logger?.info(`[inkos] export-next: chapter ${chapterNumber} -> ${exportDir}`);
-      return { chapterNumber, exportDir, files, downloadName };
+      this.config.logger?.info(`[inkos] export-next: chapter ${chapterNumber} -> ${orderPath}`);
+      return { chapterNumber, orderDir, orderPath, orderName };
     } finally {
       await releaseLock();
     }
