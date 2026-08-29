@@ -7,7 +7,7 @@ import type { TFunction } from "../hooks/use-i18n";
 import { useColors } from "../hooks/use-colors";
 import { deriveActiveBookIds, shouldRefetchBookCollections } from "../hooks/use-book-activity";
 import { ConfirmDialog } from "../components/ConfirmDialog";
-import {
+import {FileDown,
   Plus,
   BookOpen,
   BarChart2,
@@ -270,6 +270,18 @@ export function Dashboard({ nav, sse, theme, t }: { nav: Nav; sse: { messages: R
                 </div>
 
                 <div className="flex items-center gap-3 shrink-0 ml-6">
+                  <button
+                    title="수동 작가 모드 — 작가 프롬프트/컨텍스트를 exports/chapter-N/ 로 내보냅니다 (집필 LLM 호출 없음)"
+                    onClick={async () => {
+                      try { await postApi(`/books/${book.id}/export-next`); alert("내보내기 시작 — 완료되면 exports/chapter-N/ 폴더에 생성됩니다."); }
+                      catch (e) { alert(e instanceof Error ? e.message : "Export failed"); }
+                    }}
+                    disabled={isWriting}
+                    className="flex items-center gap-2 px-4 py-3 rounded-xl text-sm font-semibold border border-primary/30 text-primary hover:bg-primary/10 transition-all disabled:opacity-50"
+                  >
+                    <FileDown size={16} />
+                    Export
+                  </button>
                   <button
                     onClick={async () => {
                       try { await postApi(`/books/${book.id}/write-next`); }
