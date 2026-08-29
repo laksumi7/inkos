@@ -219,7 +219,7 @@ export function BookDetail({
     const brief = window.prompt(
       data?.book.language === "en"
         ? "Optional rewrite brief for this run only. Leave blank to use existing focus."
-        : "可选：输入这次重写要遵循的补充想法。留空则沿用现有 focus。",
+        : "선택: 이번 리라이트에서 따를 추가 지시입니다. 비우면 기존 focus를 따릅니다.",
       "",
     );
     if (brief === null) return;
@@ -242,7 +242,7 @@ export function BookDetail({
     const brief = window.prompt(
       data?.book.language === "en"
         ? "Optional revise brief for this run only. Leave blank to use existing focus."
-        : "可选：输入这次修订要遵循的补充想法。留空则沿用现有 focus。",
+        : "선택: 이번 수정에서 따를 추가 지시입니다. 비우면 기존 focus를 따릅니다.",
       "",
     );
     if (brief === null) return;
@@ -265,7 +265,7 @@ export function BookDetail({
     const brief = window.prompt(
       data?.book.language === "en"
         ? "Optional sync brief for interpreting the edited chapter body. Leave blank to sync directly from the text."
-        : "可选：输入这次同步时要遵循的补充说明。留空则直接按正文同步。",
+        : "선택: 이번 동기화에 반영할 추가 지시입니다. 비우면 본문 기준으로 동기화합니다.",
       "",
     );
     if (brief === null) return;
@@ -362,7 +362,7 @@ export function BookDetail({
       });
       return data?.book.language === "en"
         ? `Consolidated ${result.archivedVolumes ?? 0} volume(s). Retained ${result.retainedChapters ?? 0} recent chapter summaries.`
-        : `已归并 ${result.archivedVolumes ?? 0} 个卷摘要，保留最近 ${result.retainedChapters ?? 0} 条章节摘要。`;
+        : `권 요약 ${result.archivedVolumes ?? 0}개를 병합하고 최근 챕터 요약 ${result.retainedChapters ?? 0}개를 유지했습니다.`;
     });
   };
 
@@ -370,7 +370,7 @@ export function BookDetail({
     const feedback = window.prompt(
       data?.book.language === "en"
         ? "Foundation revision feedback. This rewrites the book foundation, not chapter body."
-        : "输入重修基础设定的反馈。此操作会重写基础设定，不直接改正文。",
+        : "기초 설정 재수정 피드백을 입력하세요. 이 작업은 기초 설정을 다시 쓰며 본문은 직접 수정하지 않습니다.",
       "",
     );
     if (!feedback?.trim()) return;
@@ -380,7 +380,7 @@ export function BookDetail({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ feedback }),
       });
-      return data?.book.language === "en" ? "Foundation revised." : "基础设定已重修。";
+      return data?.book.language === "en" ? "Foundation revised." : "기초 설정이 재수정되었습니다.";
     });
   };
 
@@ -388,7 +388,7 @@ export function BookDetail({
     const context = window.prompt(
       data?.book.language === "en"
         ? "Optional planning context for the next chapter."
-        : "可选：下一章规划补充说明。",
+        : "선택: 다음 챕터 기획 참고사항입니다.",
       "",
     );
     if (context === null) return;
@@ -400,7 +400,7 @@ export function BookDetail({
       });
       return data?.book.language === "en"
         ? `Planned chapter ${result.chapterNumber ?? "?"}: ${result.title ?? ""}`
-        : `已计划第 ${result.chapterNumber ?? "?"} 章：${result.title ?? ""}`;
+        : `${result.chapterNumber ?? "?"}화 기획 완료: ${result.title ?? ""}`;
     });
   };
 
@@ -408,7 +408,7 @@ export function BookDetail({
     const context = window.prompt(
       data?.book.language === "en"
         ? "Optional compose context for the next chapter."
-        : "可选：下一章组装补充说明。",
+        : "선택: 다음 챕터 조립 참고사항입니다.",
       "",
     );
     if (context === null) return;
@@ -420,14 +420,14 @@ export function BookDetail({
       });
       return data?.book.language === "en"
         ? `Composed chapter ${result.chapterNumber ?? "?"}: ${result.title ?? ""}`
-        : `已组装第 ${result.chapterNumber ?? "?"} 章：${result.title ?? ""}`;
+        : `${result.chapterNumber ?? "?"}화 조립 완료: ${result.title ?? ""}`;
     });
   };
 
   const handleRepairState = async (chapterNum: number) => {
     await runBookAction(`repair-state-${chapterNum}`, async () => {
       await fetchJson(`/books/${bookId}/repair-state/${chapterNum}`, { method: "POST" });
-      return data?.book.language === "en" ? `Chapter ${chapterNum} state repaired.` : `第 ${chapterNum} 章状态已修复。`;
+      return data?.book.language === "en" ? `Chapter ${chapterNum} state repaired.` : `${chapterNum}화 상태가 복구되었습니다.`;
     });
   };
 
@@ -514,12 +514,12 @@ export function BookDetail({
           <button
             onClick={handleToggleReviewMode}
             title={reviewMode === "manual"
-              ? "手动审查：写完即停，由你点 审稿/修订/通过（更快、更可控）。点此切回自动。"
-              : "自动审查：写完自动审校并按需重写（更省心，但更慢）。点此切到手动·写完即停。"}
+              ? "수동 검수: 집필 후 정지하고 검토/수정/통과를 직접 누릅니다 (빠르고 제어 가능). 눌러서 자동으로 전환."
+              : "자동 검수: 집필 후 자동 감수·필요시 재작성 (편하지만 느림). 눌러서 수동·집필 후 정지로 전환."}
             className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium bg-secondary/60 text-foreground rounded-xl border border-border/50 hover:bg-secondary transition-all"
           >
             {reviewMode === "manual" ? <Hand size={16} /> : <Settings2 size={16} />}
-            {reviewMode === "manual" ? "审查：手动·写完即停" : "审查：自动"}
+            {reviewMode === "manual" ? "검수: 수동·집필 후 정지" : "검수: 자동"}
           </button>
           <button
             onClick={() => setConfirmDeleteOpen(true)}
@@ -809,7 +809,7 @@ export function BookDetail({
                         onClick={() => handleSync(ch.number)}
                         disabled={syncingChapters.includes(ch.number) || ch.number !== latestPersistedChapter}
                         className="p-2 rounded-lg bg-secondary text-muted-foreground hover:text-primary hover:bg-primary/10 transition-all shadow-sm disabled:opacity-50"
-                        title={data?.book.language === "en" ? "Sync truth/state from edited chapter" : "根据已编辑章节同步 truth/state"}
+                        title={data?.book.language === "en" ? "Sync truth/state from edited chapter" : "편집한 챕터 기준으로 truth/state 동기화"}
                       >
                         {syncingChapters.includes(ch.number)
                           ? <div className="w-3.5 h-3.5 border-2 border-muted-foreground/20 border-t-muted-foreground rounded-full animate-spin" />

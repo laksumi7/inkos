@@ -18,7 +18,7 @@ describe("chat runtime error copy", () => {
   it("localizes known assistant errors", () => {
     expect(extractErrorMessage({
       message: "Latest chapter 1 is state-degraded. Repair state or rewrite that chapter before continuing.",
-    })).toBe("最新第 1 章处于状态降级（state-degraded）。继续写下一章前，请先修复状态，或重写这一章。");
+    })).toBe("최신 제 1화가 state-degraded 상태입니다. 다음 챕터를 쓰기 전에 상태를 복구하거나 이 챕터를 재작성하세요.");
   });
 
   it("localizes known tool errors", () => {
@@ -29,7 +29,7 @@ describe("chat runtime error copy", () => {
           text: "Latest chapter 2 is state-degraded. Repair state or rewrite that chapter before continuing.",
         },
       ],
-    })).toBe("最新第 2 章处于状态降级（state-degraded）。继续写下一章前，请先修复状态，或重写这一章。");
+    })).toBe("최신 제 2화가 state-degraded 상태입니다. 다음 챕터를 쓰기 전에 상태를 복구하거나 이 챕터를 재작성하세요.");
   });
 });
 

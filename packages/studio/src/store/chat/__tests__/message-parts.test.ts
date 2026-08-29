@@ -346,7 +346,7 @@ describe("buildPartsFromEvents", () => {
     expect(parts[0].type).toBe("tool");
     if (parts[0].type === "tool") {
       expect(parts[0].execution.error).toBe(
-        "最新第 1 章处于状态降级（state-degraded）。继续写下一章前，请先修复状态，或重写这一章。",
+        "최신 제 1화가 state-degraded 상태입니다. 다음 챕터를 쓰기 전에 상태를 복구하거나 이 챕터를 재작성하세요.",
       );
     }
   });
