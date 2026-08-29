@@ -159,6 +159,32 @@ part of the context) and is routed to 8083.
   a re-run reuses the existing intent, but regeneration would change the prompts
   mid-workflow.
 
+### Agent operating procedure — write-next vs export-next (2026-08-30)
+
+Operating agents (pi/hermes) follow exactly one of two flows:
+
+**Owner says "write next" (full automatic pipeline):**
+1. Trigger: web Write Next button, or `inkos write next <bookId>` from the project dir.
+2. Monitor `.studio.log` (Stage / Phase / `gemma4 fallback` lines). Writer model is
+   external aistudio with the fallback chain — do NOT intervene on transient
+   429/5xx/404/empty-stream errors; the chain rescues them.
+3. Report the chapter file + audit result. Owner reviews (needs-review status).
+
+**Owner says "export next" (manual writer mode — owner writes via web LLM):**
+1. Trigger: web Export button, or POST `/api/v1/books/:id/export-next`.
+   Planner runs on 8083; the writer LLM is never called; truth files untouched.
+2. Deliver the order file to the owner: `exports/chapter-N/<제목>_chapter_NNNN_order.md`
+   (auto-downloaded in web UI + mirrored to datacenter/tmp/novel).
+3. Owner writes the chapter in a web LLM and drops the draft back into the mirror
+   dir. On receiving it the agent VERIFIES ONLY (no pipeline run without owner go):
+   - three === blocks present; ko_chars within hard range; title; Korean text;
+   - continuity facts vs plan / pending_hooks; Do-not list respected;
+   - mechanical noise (md escapes `\=`, `\_`, paragraph `[N]` markers) is
+     conversion residue — strip it; NOT a rule violation.
+4. Owner go → inject the draft and continue the pipeline (settlement → audit →
+   repair → persist). No dedicated import endpoint yet — wire it per session.
+5. Never re-export while the owner is writing from the current order file.
+
 ## 6. Using it (and hermes integration)
 
 Create a project, then write:
