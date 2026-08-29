@@ -672,7 +672,13 @@ export class PipelineRunner {
         : base?.apiKey ?? "";
       client = createLLMClient({
         provider,
-        service: base?.service ?? "custom",
+        // 2026-08-29 fix: override clients must NOT inherit the base (chat) service.
+        // The chat session may point base at openrouter while the override targets
+        // aistudio — inheriting the service sent the request to the wrong host with
+        // the override's model id (404 per call). An override carries its own
+        // baseUrl, so service "custom" is always the correct pairing; the only
+        // exception is a native anthropic override.
+        service: override.provider === "anthropic" ? "anthropic" : "custom",
         configSource: base?.configSource ?? "env",
         baseUrl: override.baseUrl,
         apiKey,

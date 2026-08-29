@@ -49,16 +49,16 @@ describe("lookupModel", () => {
 });
 
 describe("Layer 2 优先级（聚合入口精简后）", () => {
-  it("deepseek/deepseek-r1-0528 命中保留的 OpenRouter provider", () => {
-    const hit = lookupModel("custom", "deepseek/deepseek-r1-0528");
+  it("deepseek/deepseek-r1-0528:free 命中保留的 OpenRouter provider", () => {
+    const hit = lookupModel("custom", "deepseek/deepseek-r1-0528:free");
     expect(hit).toBeDefined();
     expect(hit?.maxOutput).toBe(4096);
   });
 
   it("OpenRouter 专属带后缀 id（:free）命中 openrouter provider", () => {
-    const hit = lookupModel("custom", "meta-llama/llama-3.1-8b-instruct:free");
+    const hit = lookupModel("custom", "google/gemma-4-31b-it:free");
     expect(hit).toBeDefined();
-    expect(hit?.maxOutput).toBe(4096);
+    expect(hit?.maxOutput).toBe(16384);
   });
 
   it("已下架默认入口的 PPIO 不再参与 provider 精确查找", () => {

@@ -123,6 +123,21 @@ export function BookDetail({
   const activity = useMemo(() => deriveBookActivity(sse.messages, bookId), [bookId, sse.messages]);
   const writing = writeRequestPending || activity.writing;
   const drafting = draftRequestPending || activity.drafting;
+  // 2026-08-29: 파이프라인 진행 로그를 사이클 종료까지 붙잡아둔다 (owner: 화면이
+  // write-next 폼으로 점프해 진행상황을 알 수 없다는 불만).
+  const pipelineLogLines = useMemo(
+    () => sse.messages
+      .filter((m) => m.event === "log")
+      .map((m) => String((m.data as { message?: unknown } | null)?.message ?? ""))
+      .filter((msg) => /Stage:|Phase [12]|gemma4 fallback|repair|텍스트 없음/.test(msg))
+      .slice(-6),
+    [sse.messages],
+  );
+  const fallbackTarget = useMemo(() => {
+    const last = [...pipelineLogLines].reverse().find((l) => l.includes("gemma4 fallback"));
+    if (!last) return null;
+    return last.split("->")[1]?.split("(reason")[0]?.trim() ?? null;
+  }, [pipelineLogLines]);
   const latestPersistedChapter = data ? data.nextChapter - 1 : 0;
 
   useEffect(() => {
@@ -530,7 +545,23 @@ export function BookDetail({
               {t("book.pipelineFailed")}: {activity.lastError}
             </span>
           ) : writing ? (
-            <span>{t("book.pipelineWriting")}</span>
+            <div>
+              <div className="flex items-center gap-2">
+                <span>{t("book.pipelineWriting")}</span>
+                {fallbackTarget && (
+                  <span className="rounded bg-amber-500/10 px-2 py-0.5 text-xs text-amber-600">
+                    폴백: {fallbackTarget}로 전환
+                  </span>
+                )}
+              </div>
+              {pipelineLogLines.length > 0 && (
+                <ul className="mt-2 space-y-0.5 font-mono text-[11px] leading-4 opacity-80">
+                  {pipelineLogLines.map((line, index) => (
+                    <li key={`${index}-${line}`} className="truncate">{line}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
           ) : (
             <span>{t("book.pipelineDrafting")}</span>
           )}
