@@ -1885,6 +1885,23 @@ export class PipelineRunner {
       const downloadPath = join(exportDir, downloadName);
       await writeFile(downloadPath, combined, "utf-8");
       files.push({ name: downloadName, path: downloadPath });
+
+      // Owner directive (2026-08-30): mirror the bundle to a machine-shared dir
+      // (h3family via /mnt/datacenter) so files are reachable without Samba.
+      const copyDir = (process.env["INKOS_EXPORT_COPY_DIR"] ?? "").trim();
+      if (copyDir) {
+        try {
+          const mirror = join(copyDir, `chapter-${padded}`);
+          await mkdir(mirror, { recursive: true });
+          for (const [name, content] of entries) {
+            await writeFile(join(mirror, name), content, "utf-8");
+          }
+          await writeFile(join(mirror, downloadName), combined, "utf-8");
+          this.config.logger?.info(`[inkos] export-next: mirrored to ${mirror}`);
+        } catch (copyError) {
+          this.config.logger?.warn(`[inkos] export-next: mirror copy to ${copyDir} failed — ${String(copyError).slice(0, 120)}`);
+        }
+      }
       this.config.logger?.info(`[inkos] export-next: chapter ${chapterNumber} -> ${exportDir}`);
       return { chapterNumber, exportDir, files, downloadName };
     } finally {
