@@ -1,6 +1,6 @@
 ---
 name: inkos-long-story-analysis
-description: 长篇小说拆稿、文风分析与可迁移机制提炼。Use when analyzing a full novel or long sample without copying its expression.
+description: 장편 소설 구조 분해, 문체 분석, 전이 가능한 기법 추출. 표현을 베끼지 않고 장편 분석에 사용.
 ---
 # Long-form story analysis
 

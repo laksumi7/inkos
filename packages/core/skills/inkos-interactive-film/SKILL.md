@@ -1,6 +1,6 @@
 ---
 name: inkos-interactive-film
-description: 互动影游的剧情树、变量旗标、可拍节点、多结局与资产连续性方法。Used for creation and authoring of interactive-film projects.
+description: 인터랙티브 필름/인터랙티브 게임의 브랜칭 트리, 변수 플래그, 촬영 가능 노드, 멀티 엔딩, 에셋 연속성 기법. 인터랙티브 필름 프로젝트 제작·집필에 사용.
 ---
 # Interactive film creation
 

@@ -90,10 +90,6 @@ export async function runChapterReviewCycle(params: {
     right?: ChapterReviewCycleUsage,
   ) => ChapterReviewCycleUsage;
   readonly analyzeAITells: (content: string) => { issues: ReadonlyArray<AuditIssue> };
-  readonly analyzeSensitiveWords: (content: string) => {
-    found: ReadonlyArray<{ severity: string }>;
-    issues: ReadonlyArray<AuditIssue>;
-  };
   /** Re-run deterministic post-write checks (chapter-ref, paragraph shape, etc.) on any content. */
   readonly runPostWriteChecks?: (content: string) => ReadonlyArray<AuditIssue>;
   readonly maxReviewIterations?: number;
@@ -134,8 +130,6 @@ export async function runChapterReviewCycle(params: {
     );
     totalUsage = params.addUsage(totalUsage, llmAudit.tokenUsage);
     const aiTellsResult = params.analyzeAITells(content);
-    const sensitiveResult = params.analyzeSensitiveWords(content);
-    const hasBlockedWords = sensitiveResult.found.some((item) => item.severity === "block");
     const wordCount = countChapterLength(content, params.lengthSpec.countingMode);
     const lengthInRange = !isOutsideHardRange(wordCount, params.lengthSpec);
     const lengthIssues: AuditIssue[] = lengthInRange ? [] : [{
@@ -154,14 +148,13 @@ export async function runChapterReviewCycle(params: {
     const allIssues: AuditIssue[] = [
       ...llmAudit.issues,
       ...aiTellsResult.issues,
-      ...sensitiveResult.issues,
       ...postWriteIssues,
       ...lengthIssues,
     ];
 
     const hasPostWriteCritical = postWriteIssues.some((i) => i.severity === "critical");
     const auditResult: AuditResult = {
-      passed: (hasBlockedWords || hasPostWriteCritical || !lengthInRange) ? false : llmAudit.passed,
+      passed: (hasPostWriteCritical || !lengthInRange) ? false : llmAudit.passed,
       issues: allIssues,
       summary: llmAudit.summary,
       parseFailed: llmAudit.parseFailed,

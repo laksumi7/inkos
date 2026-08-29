@@ -1,6 +1,6 @@
 ---
 name: inkos-story-review
-description: 按题材、目标读者和用户标准审稿，展示具体问题并协作修订。Use for chapter or manuscript review with transparent criteria.
+description: 장르·대상 독자·사용자 기준으로 원고를 검수하고 구체적 문제를 제시하며 협업 수정. 투명한 기준의 챕터/원고 리뷰에 사용.
 ---
 # Story review
 

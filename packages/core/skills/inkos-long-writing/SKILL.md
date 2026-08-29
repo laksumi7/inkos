@@ -1,6 +1,6 @@
 ---
 name: inkos-long-writing
-description: 长篇小说的场景构造、人物因果、信息释放与连载节奏。Used by InkOS long-form workers as their shared craft method.
+description: 장편 소설의 장면 구성, 인과 관계, 정보 공개, 연재 리듬 기법. InkOS 장편 워커의 공유 크래프트 메서드.
 ---
 # Long-form narrative craft
 

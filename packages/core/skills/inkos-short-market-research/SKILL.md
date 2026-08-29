@@ -1,6 +1,6 @@
 ---
 name: inkos-short-market-research
-description: 商业短篇市场、平台样本、标题与移动端阅读趋势研究。Use for evidence-based short-fiction market research.
+description: 상업용 단편 시장·플랫폼 샘플·제목·모바일 리딩 트렌드 리서치. 근거 기반 단편 시장 조사용.
 ---
 # Short-fiction market research
 

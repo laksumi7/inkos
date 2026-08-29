@@ -1,6 +1,6 @@
 ---
 name: inkos-long-market-research
-description: 长篇网文市场、榜单、平台趋势与对标研究。Use for evidence-based long-form fiction market research, not for ordinary drafting.
+description: 장편 웹소설 시장·랭킹·플랫폼 트렌드·벤치마크 리서치. 근거 기반 장편 시장 조사용 (일반 집필 아님).
 ---
 # Long-form market research
 

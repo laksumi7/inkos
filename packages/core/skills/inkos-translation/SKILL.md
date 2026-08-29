@@ -1,6 +1,6 @@
 ---
 name: inkos-translation
-description: 长文任意语言互译、术语一致性、分段续跑与章节审校方法。Used by InkOS translation workers.
+description: 장문 임의 언어 상호 번역, 용어 일관성, 분할 이어하기, 챕터 검교정 기법. InkOS 번역 워커용.
 ---
 # Long-form translation
 

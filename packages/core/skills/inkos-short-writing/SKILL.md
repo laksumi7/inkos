@@ -1,6 +1,6 @@
 ---
 name: inkos-short-writing
-description: 12–18章商业短篇的构思、一次写完、整篇审改与包装。Use for confirmed standalone short-fiction production.
+description: 12–18화 상업 단편의 기획, 일괄 집필, 통합 감수, 패키징. 확정된 독립 단편 제작에 사용.
 ---
 # Short-fiction writing
 

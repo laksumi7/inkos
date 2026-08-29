@@ -23,7 +23,6 @@ import { RadarAgent } from "../agents/radar.js";
 import type { RadarSource } from "../agents/radar-source.js";
 import { readGenreProfile } from "../agents/rules-reader.js";
 import { analyzeAITells } from "../agents/ai-tells.js";
-import { analyzeSensitiveWords } from "../agents/sensitive-words.js";
 import { StateManager } from "../state/manager.js";
 import { archiveChapterVersion, readChapterUserBrief } from "../state/chapter-workspace.js";
 import { MemoryDB, type Fact } from "../state/memory-db.js";
@@ -1807,6 +1806,76 @@ export class PipelineRunner {
     }
   }
 
+  /**
+   * 2026-08-29 owner workflow (manual writer mode): dumps everything write-next
+   * would send the writer LLM (system prompt, user prompt, context package, rule
+   * stack) into exports/chapter-N/ as markdown. No writer LLM call happens here
+   * and story truth files are untouched — the planner may still run because its
+   * intent/plan is part of the context. Bring the finished draft back and the
+   * normal pipeline (settlement/audit/repair/persist) continues from it.
+   */
+  async exportNextChapterInputs(bookId: string, wordCount?: number): Promise<{
+    chapterNumber: number;
+    exportDir: string;
+    files: ReadonlyArray<{ name: string; path: string }>;
+  }> {
+    const releaseLock = await this.state.acquireBookLock(bookId);
+    try {
+      const book = await this.state.loadBookConfig(bookId);
+      const bookDir = this.state.bookDir(bookId);
+      const chapterNumber = await this.state.getNextChapterNumber(bookId);
+      const writeInput = await this.prepareWriteInput(book, bookDir, chapterNumber);
+      const { profile: gp } = await this.loadGenreProfile(book.genre);
+      const lengthSpec = buildLengthSpec(wordCount ?? book.chapterWordCount, book.language ?? gp.language);
+      const writer = new WriterAgent(this.agentCtxFor("writer", bookId));
+      const bundle = await writer.exportChapterPromptBundle({
+        book,
+        bookDir,
+        chapterNumber,
+        ...writeInput,
+        lengthSpec,
+        ...(wordCount ? { wordCountOverride: wordCount } : {}),
+      } as WriteChapterInput);
+
+      const padded = String(chapterNumber).padStart(4, "0");
+      const exportDir = join(bookDir, "exports", `chapter-${padded}`);
+      await mkdir(exportDir, { recursive: true });
+      const readme = [
+        `# 수동 작가 모드 — 제 ${chapterNumber}화`,
+        "",
+        "이 폴더는 write next가 작가 LLM에게 보낼 모든 것을 담고 있습니다.",
+        "",
+        "## 사용 순서",
+        "",
+        "1. `01-system-prompt.md` 내용을 웹 LLM 지침(system)으로 넣습니다.",
+        "2. `02-user-prompt.md` 내용을 이어서 넣습니다 — 챕터 요구사항/컨텍스트가 전부 들어 있습니다.",
+        "3. `03-context-package.md`, `04-rule-stack.md`는 참고자료입니다. 필요하면 함께 넣으세요.",
+        "4. 답변(챕터 본문 전문)을 `chapter-${padded}-draft.md`로 저장해 pi에게 전달하면,",
+        "   정산(settlement) → 감사(audit) → 수정(repair) → 저장(persist)을 파이프라인이 이어서 처리합니다.",
+        "",
+        "주의: 답변은 02-user-prompt.md가 요구하는 출력 포맷(제목/본문 구조)을 그대로 따라야 합니다.",
+        "",
+      ].join("\n");
+      const entries: ReadonlyArray<readonly [string, string]> = [
+        ["00-README.md", readme],
+        ["01-system-prompt.md", bundle.systemPrompt],
+        ["02-user-prompt.md", bundle.userPrompt],
+        ["03-context-package.md", writeInput.contextPackage ? "```json\n" + JSON.stringify(writeInput.contextPackage, null, 2) + "\n```" : ""],
+        ["04-rule-stack.md", writeInput.ruleStack ? "```json\n" + JSON.stringify(writeInput.ruleStack, null, 2) + "\n```" : ""],
+      ];
+      const files: Array<{ name: string; path: string }> = [];
+      for (const [name, content] of entries) {
+        const path = join(exportDir, name);
+        await writeFile(path, content, "utf-8");
+        files.push({ name, path });
+      }
+      this.config.logger?.info(`[inkos] export-next: chapter ${chapterNumber} -> ${exportDir}`);
+      return { chapterNumber, exportDir, files };
+    } finally {
+      await releaseLock();
+    }
+  }
+
   async writeChapters(
     bookId: string,
     chapterCount: number,
@@ -2067,7 +2136,6 @@ export class PipelineRunner {
           this.assertChapterContentNotEmpty(content, chapterNumber, stage),
         addUsage: PipelineRunner.addUsage,
         analyzeAITells: (content) => analyzeAITells(content, pipelineLang),
-        analyzeSensitiveWords: (content) => analyzeSensitiveWords(content, undefined, pipelineLang),
         runPostWriteChecks: (content) => {
           const baseIssues = postWriteValidate(content, gp, parsedBookRules, pipelineLang)
             .filter((v) => v.severity === "error")
@@ -3618,18 +3686,15 @@ ${matrix}`,
       params.auditOptions,
     );
     const aiTells = analyzeAITells(params.chapterContent, params.language);
-    const sensitiveResult = analyzeSensitiveWords(params.chapterContent, undefined, params.language);
     const longSpanFatigue = await analyzeLongSpanFatigue({
       bookDir: params.bookDir,
       chapterNumber: params.chapterNumber,
       chapterContent: params.chapterContent,
       language: params.language,
     });
-    const hasBlockedWords = sensitiveResult.found.some((f) => f.severity === "block");
     const issues: ReadonlyArray<AuditIssue> = [
       ...llmAudit.issues,
       ...aiTells.issues,
-      ...sensitiveResult.issues,
       ...longSpanFatigue.issues,
     ];
     // revisionBlockingIssues excludes long-span-fatigue issues by
@@ -3638,12 +3703,11 @@ ${matrix}`,
     const revisionBlockingIssues: ReadonlyArray<AuditIssue> = [
       ...llmAudit.issues,
       ...aiTells.issues,
-      ...sensitiveResult.issues,
     ];
 
     return {
       auditResult: {
-        passed: hasBlockedWords ? false : llmAudit.passed,
+        passed: llmAudit.passed,
         issues,
         summary: llmAudit.summary,
         tokenUsage: llmAudit.tokenUsage,

@@ -1,6 +1,6 @@
 ---
 name: inkos-short-story-analysis
-description: 商业短篇拆稿、情绪链、证据链和反转机制分析。Use to deconstruct a short story into transferable craft.
+description: 상업 단편 구조 분해, 감정 사슬, 근거 사슬, 반전 기법 분석. 단편을 전이 가능한 크래프트로 해체할 때 사용.
 ---
 # Short-story analysis
 

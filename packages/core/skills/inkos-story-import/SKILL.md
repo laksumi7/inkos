@@ -1,6 +1,6 @@
 ---
 name: inkos-story-import
-description: 导入已有小说、逆向重建设定与续写工程，并区分母本参考。Use for importing manuscripts or attaching external canon safely.
+description: 기존 소설 가져오기, 설정 역구축, 이어쓰기 엔지니어링, 원본 참조 구분. 원고 가져오기·외부 캐논 부착에 사용.
 ---
 # Story import and reconstruction
 

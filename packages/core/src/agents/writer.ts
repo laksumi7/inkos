@@ -140,7 +140,28 @@ export class WriterAgent extends BaseAgent {
     this.ctx.logger?.warn(this.localize(language, messages));
   }
 
-  async writeChapter(input: WriteChapterInput): Promise<WriteChapterOutput> {
+  /**
+   * 2026-08-29 owner workflow (manual writer mode): builds the exact system +
+   * user prompts writeChapter would send the writer LLM, without calling the
+   * LLM and without touching story state. Shared with writeChapter via
+   * prepareCreativeContext so the exported prompts can never drift.
+   */
+  async exportChapterPromptBundle(input: WriteChapterInput): Promise<{
+    systemPrompt: string;
+    userPrompt: string;
+    lengthSpec: LengthSpec;
+    language: "ko" | "en";
+  }> {
+    const ctx = await this.prepareCreativeContext(input);
+    return {
+      systemPrompt: ctx.creativeSystemPrompt,
+      userPrompt: ctx.creativeUserPrompt,
+      lengthSpec: ctx.resolvedLengthSpec,
+      language: ctx.resolvedLanguage,
+    };
+  }
+
+  private async prepareCreativeContext(input: WriteChapterInput) {
     const { book, bookDir, chapterNumber } = input;
 
     const placeholder = "(文件尚未创建)";
@@ -221,6 +242,22 @@ export class WriterAgent extends BaseAgent {
       varianceBrief: englishVarianceBrief?.text,
       selectedEvidenceBlock: this.joinGovernedEvidenceBlocks(governedMemoryBlocks),
     });
+
+    return {
+      volumeOutline, currentState, ledger, hooks, chapterSummaries, subplotBoard,
+      emotionalArcs, characterMatrix, fingerprintChapters, genreProfile, bookRules,
+      resolvedLanguage, resolvedLengthSpec, governedMemoryBlocks,
+      creativeSystemPrompt, creativeUserPrompt,
+    };
+  }
+
+  async writeChapter(input: WriteChapterInput): Promise<WriteChapterOutput> {
+    const { book, bookDir, chapterNumber } = input;
+    const {
+      volumeOutline, currentState, ledger, hooks, chapterSummaries, subplotBoard, emotionalArcs,
+      characterMatrix, fingerprintChapters, genreProfile, bookRules, resolvedLanguage,
+      resolvedLengthSpec, governedMemoryBlocks, creativeSystemPrompt, creativeUserPrompt,
+    } = await this.prepareCreativeContext(input);
 
     const creativeTemperature = input.temperatureOverride ?? 0.7;
 

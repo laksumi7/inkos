@@ -3288,6 +3288,23 @@ export function createStudioServer(initialConfig: ProjectConfig, root: string, o
 
   // --- Actions ---
 
+  app.post("/api/v1/books/:id/export-next", async (c) => {
+    const id = c.req.param("id");
+    const body = await c.req.json<{ wordCount?: number }>().catch(() => ({ wordCount: undefined }));
+
+    broadcast("export:start", { bookId: id });
+
+    // Fire and forget — the planner may run (intent/plan are part of the context),
+    // but the writer LLM is never called here and story truth files stay untouched.
+    const pipeline = new PipelineRunner(await buildPipelineConfig({ bookIdForSettings: id }));
+    pipeline.exportNextChapterInputs(id, body.wordCount).then(
+      (r) => broadcast("export:complete", { bookId: id, chapterNumber: r.chapterNumber, exportDir: r.exportDir, files: r.files }),
+      (e) => broadcast("export:error", { bookId: id, error: e instanceof Error ? e.message : String(e) }),
+    );
+
+    return c.json({ status: "exporting", bookId: id });
+  });
+
   app.post("/api/v1/books/:id/write-next", async (c) => {
     const id = c.req.param("id");
     const body = await c.req.json<{ wordCount?: number }>().catch(() => ({ wordCount: undefined }));

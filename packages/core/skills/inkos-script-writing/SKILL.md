@@ -1,6 +1,6 @@
 ---
 name: inkos-script-writing
-description: 小说、创意与大纲到可演剧本的改编方法。Used for confirmed script and short-drama production.
+description: 소설·아이디어·기획서를 공연 가능한 대본으로 각색하는 기법. 확정된 대본·숏드라마 제작에 사용.
 ---
 # Script writing
 

@@ -1,6 +1,6 @@
 ---
 name: inkos-play-world
-description: 品类中立的开放世界与分支互动推进方法。Used by InkOS Play workers for coherent action, state, time, and scene progression.
+description: 장르 중립적인 오픈월드·분기형 인터랙티브 추진 기법. 일관된 행동/상태/시간/장면 진행을 위한 InkOS Play 워커용.
 ---
 # Interactive world play
 

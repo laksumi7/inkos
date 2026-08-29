@@ -1,6 +1,6 @@
 ---
 name: inkos-story-deslop
-description: 识别并修复空泛、模板化、总结腔和其他AI写作痕迹，同时保留作者声音。Use for semantic prose cleanup, not keyword deletion.
+description: 공허·템플릿·총괄 어투 등 AI 글 티를 식별·수정하되 작가 목소리는 보존. 키워드 삭제가 아닌 의미 단위 문장 정리용.
 ---
 # Semantic prose cleanup
 

@@ -120,7 +120,36 @@ export function BookDetail({
       .then((r) => setReviewMode(r.mode === "manual" ? "manual" : "auto"))
       .catch(() => undefined);
   }, [bookId]);
+  const [exportRequestPending, setExportRequestPending] = useState(false);
   const activity = useMemo(() => deriveBookActivity(sse.messages, bookId), [bookId, sse.messages]);
+  // export-next (수동 작가 모드): 결과는 SSE로 온다. 마지막 export:* 이벤트를 찾는다.
+  const exportResult = useMemo(() => {
+    for (let i = sse.messages.length - 1; i >= 0; i -= 1) {
+      const m = sse.messages[i];
+      if ((m.data as { bookId?: unknown } | null)?.bookId !== bookId) continue;
+      if (m.event === "export:complete") {
+        const dir = String((m.data as { exportDir?: unknown })?.exportDir ?? "");
+        const chapterNumber = Number((m.data as { chapterNumber?: unknown })?.chapterNumber ?? 0);
+        return { ok: true, dir, chapterNumber, error: null };
+      }
+      if (m.event === "export:error") {
+        return { ok: false, dir: "", error: String((m.data as { error?: unknown })?.error ?? "export failed") };
+      }
+      if (m.event === "export:start") break;
+    }
+    return null;
+  }, [sse.messages, bookId]);
+  const exporting = exportRequestPending || Boolean(
+    exportResult === null && sse.messages.some((m) => m.event === "export:start" && (m.data as { bookId?: unknown })?.bookId === bookId),
+  );
+  const handleExportNext = async () => {
+    setExportRequestPending(true);
+    try {
+      await postApi(`/books/${encodeURIComponent(bookId)}/export-next`);
+    } catch {
+      setExportRequestPending(false);
+    }
+  };
   const writing = writeRequestPending || activity.writing;
   const drafting = draftRequestPending || activity.drafting;
   // 2026-08-29: 파이프라인 진행 로그를 사이클 종료까지 붙잡아둔다 (owner: 화면이
@@ -140,6 +169,14 @@ export function BookDetail({
   }, [pipelineLogLines]);
   const latestPersistedChapter = data ? data.nextChapter - 1 : 0;
 
+  useEffect(() => {
+    const recent = sse.messages.at(-1);
+    if (!recent) return;
+    if ((recent.event === "export:complete" || recent.event === "export:error") &&
+        (recent.data as { bookId?: unknown } | null)?.bookId === bookId) {
+      setExportRequestPending(false);
+    }
+  }, [sse.messages, bookId]);
   useEffect(() => {
     const recent = sse.messages.at(-1);
     if (!recent) return;
@@ -496,6 +533,14 @@ export function BookDetail({
 
         <div className="flex flex-wrap gap-2">
           <button
+            onClick={handleExportNext}
+            disabled={exporting || writing || drafting}
+            className="flex items-center gap-2 px-4 py-2 text-sm font-semibold border border-primary/30 text-primary rounded-lg hover:bg-primary/10 transition-all disabled:opacity-50"
+          >
+            {exporting ? <div className="w-4 h-4 border-2 border-primary/30 border-t-primary rounded-full animate-spin" /> : <FileDown size={16} />}
+            {exporting ? "내보내는 중..." : "Export Next"}
+          </button>
+          <button
             onClick={handleWriteNext}
             disabled={writing || drafting}
             className="flex items-center gap-2 px-5 py-2.5 text-sm font-bold bg-primary text-primary-foreground rounded-xl hover:scale-105 active:scale-95 transition-all shadow-lg shadow-primary/20 disabled:opacity-50"
@@ -565,6 +610,20 @@ export function BookDetail({
           ) : (
             <span>{t("book.pipelineDrafting")}</span>
           )}
+        </div>
+      )}
+
+      {exportResult && !exportResult.ok && (
+        <div className="rounded-2xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+          내보내기 실패: {exportResult.error}
+        </div>
+      )}
+      {exportResult?.ok && (
+        <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/[0.04] px-4 py-3 text-sm">
+          <div className="font-semibold text-emerald-600">
+            제 {exportResult.chapterNumber}화 내보내기 완료 — 웹 LLM에 넣고 받은 답변을 pi에게 전달하세요
+          </div>
+          <div className="mt-1 font-mono text-xs opacity-80 break-all">{exportResult.dir}</div>
         </div>
       )}
 

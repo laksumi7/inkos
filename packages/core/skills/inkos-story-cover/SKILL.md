@@ -1,6 +1,6 @@
 ---
 name: inkos-story-cover
-description: 根据作品、平台与用户视觉要求设计或生成封面。Use for story-cover direction and confirmed cover generation.
+description: 작품·플랫폼·사용자 비주얼 요구에 맞춘 표지 디자인/생성. 스토리 표지 디렉션과 확정된 표지 생성에 사용.
 ---
 # Story cover
 

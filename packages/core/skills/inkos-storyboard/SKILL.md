@@ -1,6 +1,6 @@
 ---
 name: inkos-storyboard
-description: 剧本与叙事文本到可拍、可画、可生图分镜的视觉拆解方法。Used for storyboard and image-prompt production.
+description: 대본·서사 텍스트를 촬영/작화/이미지 생성 가능한 스토리보드로 시각 분해하는 기법. 스토리보드·이미지 프롬프트 제작에 사용.
 ---
 # Storyboard creation
 
