@@ -18,6 +18,8 @@ import { lookupModel } from "./providers/lookup.js";
 import { fetchWithProxy } from "../utils/proxy-fetch.js";
 import { isApiKeyOptionalForEndpoint } from "../utils/llm-endpoint-auth.js";
 import { isLlmStubEnabled, stubChatCompletion } from "../agent/llm-stub.js";
+import { getFallbackChainForModel, resolveFallbackApiKey, type FallbackTarget } from "./fallback.js";
+import { getEndpoint as getFallbackEndpoint } from "./providers/index.js";
 import { createLeadingThinkTagStripper, stripLeadingThinkBlock } from "./think-tag-stripper.js";
 import {
   agentTrajectoryHeaders,
@@ -44,10 +46,12 @@ function transientLlmRetries(): number {
   return readEnvInt("INKOS_LLM_TRANSIENT_RETRIES", 4);
 }
 const RETRY_BACKOFF_SCHEDULE_MS = [3_000, 8_000, 20_000, 45_000];
-const DEFAULT_FIRST_STREAM_EVENT_TIMEOUT_MS = 180_000;
-const DEFAULT_STREAM_IDLE_TIMEOUT_MS = 180_000;
-const DEFAULT_PIPELINE_FIRST_STREAM_EVENT_TIMEOUT_MS = 600_000;
-const DEFAULT_PIPELINE_STREAM_IDLE_TIMEOUT_MS = 300_000;
+// Owner directive (2026-08-29): keep stream deadlines generous — a slow upstream
+// that streams nothing for minutes is better retried than aborted early.
+const DEFAULT_FIRST_STREAM_EVENT_TIMEOUT_MS = readEnvInt("INKOS_FIRST_EVENT_TIMEOUT_MS", 300_000);
+const DEFAULT_STREAM_IDLE_TIMEOUT_MS = readEnvInt("INKOS_STREAM_IDLE_TIMEOUT_MS", 300_000);
+const DEFAULT_PIPELINE_FIRST_STREAM_EVENT_TIMEOUT_MS = readEnvInt("INKOS_PIPELINE_FIRST_EVENT_TIMEOUT_MS", 900_000);
+const DEFAULT_PIPELINE_STREAM_IDLE_TIMEOUT_MS = readEnvInt("INKOS_PIPELINE_STREAM_IDLE_TIMEOUT_MS", 600_000);
 
 function readEnvInt(name: string, fallback: number): number {
   const raw = process.env[name];
@@ -626,30 +630,30 @@ function wrapLLMError(error: unknown, context?: { readonly baseUrl?: string; rea
       }
     }
     return new Error(
-      `API 返回 400（请求参数错误）。${detail ? `上游详情：${detail}。\n` : ""}` +
-      `常见原因：\n` +
-      `  1. temperature / max_tokens 超出模型约束（如 Moonshot kimi-k2.X 强制 temperature=1）\n` +
-      `  2. 模型名称不正确或未上架\n` +
-      `  3. 消息格式不兼容（部分服务不支持 system role 或 developer role）${ctxLine}`,
+      `API 400 (요청 파라미터 오류). ${detail ? `업스트림 상세: ${detail}.\n` : ""}` +
+      `흔한 원인:\n` +
+      `  1. temperature / max_tokens가 모델 제약 초과 (예: Moonshot kimi-k2.X는 temperature=1 강제)\n` +
+      `  2. 모델명 오기 또는 미운영 모델\n` +
+      `  3. 메시지 형식 비호환 (일부 서비스는 system/developer role 미지원)${ctxLine}`,
     );
   }
   if (msg.includes("403")) {
     return new Error(
-      `API 返回 403 (请求被拒绝)。可能原因：\n` +
-      `  1. API Key 无效或过期\n` +
-      `  2. API 提供方的内容审查拦截了请求（公益/免费 API 常见）\n` +
-      `  3. 账户余额不足\n` +
-      `  建议：用 inkos doctor 测试 API 连通性，或换一个不限制内容的 API 提供方${ctxLine}`,
+      `API 403 (접근 거부). 가능 원인:\n` +
+      `  1. API Key 무효 또는 만료\n` +
+      `  2. API 제공자의 콘텐츠 검열 차단 (무료/공익 API에서 흔함)\n` +
+      `  3. 계정 잔액 부족\n` +
+      `  조치: inkos doctor로 연결을 테스트하거나 콘텐츠 제한 없는 다른 제공자 사용${ctxLine}`,
     );
   }
   if (msg.includes("401")) {
     return new Error(
-      `API 返回 401 (未授权)。请检查 .env 中的 INKOS_LLM_API_KEY 是否正确。${ctxLine}`,
+      `API 401 (인증 실패). .env의 INKOS_LLM_API_KEY를 확인하세요.${ctxLine}`,
     );
   }
   if (msg.includes("429")) {
     return new Error(
-      `API 返回 429 (请求过多)。请稍后重试，或检查 API 配额。${ctxLine}`,
+      `API 429 (요청 과다). 잠시 후 재시도하거나 API 할당량을 확인하세요.${ctxLine}`,
     );
   }
   if (
@@ -664,11 +668,11 @@ function wrapLLMError(error: unknown, context?: { readonly baseUrl?: string; rea
     || msg.includes("EPIPE")
   ) {
     return new Error(
-      `无法连接到 API 服务。可能原因：\n` +
-      `  1. baseUrl 地址不正确（当前：${context?.baseUrl ?? "未知"}）\n` +
-      `  2. 网络不通或被防火墙拦截\n` +
-      `  3. API 服务暂时不可用\n` +
-      `  建议：检查 INKOS_LLM_BASE_URL 是否包含完整路径（如 /v1）`,
+      `API 서비스에 연결할 수 없습니다. 가능 원인:\n` +
+      `  1. baseUrl 주소 오류 (현재: ${context?.baseUrl ?? "알 수 없음"})\n` +
+      `  2. 네트워크 불통 또는 방화벽 차단\n` +
+      `  3. API 서비스 일시 장애\n` +
+      `  조치: INKOS_LLM_BASE_URL에 전체 경로(/v1 등)가 포함됐는지 확인하세요`,
     );
   }
   // R4 Bug 2: 5xx "status code (no body)" — 尝试从 OpenAI SDK APIError 里抽 body 给用户看具体原因
@@ -685,11 +689,11 @@ function wrapLLMError(error: unknown, context?: { readonly baseUrl?: string; rea
       }
     }
     return new Error(
-      `API 返回 5xx（上游服务异常）。${detail ? `上游详情：${detail}。` : ""}\n` +
-      `可能原因：\n` +
-      `  1. 模型在 /models 列表但 inference 未上架（如 PPIO 返回 MODEL_NOT_AVAILABLE）\n` +
-      `  2. 服务端临时故障，稍后重试\n` +
-      `  3. 当前 apikey 无权限调用该模型${ctxLine}`,
+      `API 5xx (업스트림 서버 오류). ${detail ? `업스트림 상세: ${detail}.` : ""}\n` +
+      `가능 원인:\n` +
+      `  1. 모델은 /models에 있으나 inference 미운영 (예: PPIO의 MODEL_NOT_AVAILABLE)\n` +
+      `  2. 서버 일시 장애 — 잠시 후 재시도\n` +
+      `  3. 현재 apikey에 해당 모델 호출 권한 없음${ctxLine}`,
     );
   }
   return error instanceof Error ? error : new Error(msg);
@@ -1443,6 +1447,160 @@ async function chatCompletionViaCustomOpenAICompatible(
 
 // === Simple Chat (used by all agents via BaseAgent.chat()) ===
 
+// === Gemma4 Fallback helper ===
+function createFallbackClient(target: FallbackTarget, primary: LLMClient): LLMClient | null {
+  const apiKey = resolveFallbackApiKey(target);
+  if (!apiKey) return null;
+  const endpoint = getFallbackEndpoint(target.service);
+  const baseUrl = target.baseUrl ?? endpoint?.baseUrl ?? "";
+  if (!baseUrl) return null;
+  return createLLMClient({
+    provider: "openai",
+    service: target.service,
+    configSource: "env",
+    baseUrl,
+    apiKey,
+    model: target.model,
+    temperature: primary.defaults.temperature,
+    thinkingBudget: 0, // gemma4: reasoning mode 없음
+    apiFormat: "chat",
+    stream: true,
+  });
+}
+
+function shouldFallbackForError(error: unknown): boolean {
+  // 429 / 503 / overload / rate limit / model_not_available 모두 폴백 대상
+  if (isTransientLLMHttpError(error)) return true;
+  if (isTransientLLMTransportError(error)) return true;
+  const text = String(error).toLowerCase();
+  if (text.includes("model_not_available") || text.includes("model not available")) return true;
+  if (text.includes("429") || text.includes("503") || text.includes("502") || text.includes("504")) return true;
+  // 5xx 전반 (500/529/52x 등 포함): 같은 업스트림 재시도는 무의미해도 다른 프로바이더
+  // 폴백은 의미 있다. model_not_available도 이미 폴백 대상이므로 정책 일관성.
+  if (/\b5\d\d\b/.test(text) || text.includes("internal server error")) return true;
+  // 404 (no body): Google AI Studio 프리티어가 과부하 시 404를 뱉는 사례 확인 (2026-08-29
+  // 하베스트 3화 실패 원인). 모델 ID 오류여도 폴백 타깃 시도 후 5분 루프가 정답.
+  if (/\b404\b/.test(text) || text.includes("not found")) return true;
+  if (text.includes("rate limit") || text.includes("too many requests") || text.includes("overloaded")) return true;
+  // 스트림 무응답(first-event / idle timeout): 무료 풀이 429 대신 연결만 받고
+  // 아무 이벤트도 안 보내는 전형적 과부하 패턴 → 폴백 대상.
+  if (text.includes("produced no event within") || text.includes("produced no new event for")) return true;
+  // 빈 응답(usage=0+0): 프로바이더가 요청을 아예 처리하지 않음(레이트리밋/불가) → 폴백 대상.
+  if (text.includes("llm returned empty response")) return true;
+  // 서버 다운 / DNS 실패: 같은 업스트림 재시도보다 다른 프로바이더 폴백이 의미 있다.
+  // (로컬 llama.cpp가 꺼져 있을 때 클라우드 폴백을 위해 필수)
+  if (text.includes("econnrefused") || text.includes("connection refused")) return true;
+  if (text.includes("enotfound") || text.includes("eai_again") || text.includes("fetch failed")) return true;
+  return false;
+}
+
+interface ChatCompletionOptions {
+  readonly temperature?: number;
+  readonly maxTokens?: number;
+  readonly webSearch?: boolean;
+  readonly onStreamProgress?: OnStreamProgress;
+  readonly onTextDelta?: (text: string) => void;
+  readonly signal?: AbortSignal;
+  readonly firstEventTimeoutMs?: number;
+  readonly streamIdleTimeoutMs?: number;
+  // Diagnostics / connectivity checks want a fast pass-or-fail — set false to
+  // skip the transient 502/503/429 retry+backoff (e.g. the doctor probe).
+  readonly retry?: boolean;
+}
+
+/**
+ * 단일 (client, model)에 대한 시도: withTransientLLMRetry로 동일 업스트림 재시도까지 포함.
+ * 폴백 체인과 재귀 없이 분리되어 있어 폴백 루프에서 각 타깃마다 한 번씩 호출된다.
+ */
+async function runChatCompletionWithRetries(
+  client: LLMClient,
+  model: string,
+  messages: ReadonlyArray<LLMMessage>,
+  options: ChatCompletionOptions,
+): Promise<LLMResponse> {
+  // C1 (v2.0.0)：删除 maxTokensCap 机制。per-call 显式传的 maxTokens 永远不被裁剪。
+  const resolved = {
+    temperature: clampTemperatureForModel(
+      client.service,
+      model,
+      options.temperature ?? client.defaults.temperature,
+    ),
+    maxTokens: options.maxTokens ?? client.defaults.maxTokens,
+    extra: client.defaults.extra,
+  };
+  const onStreamProgress = options.onStreamProgress;
+  const onTextDelta = options.onTextDelta;
+  const signal = options.signal;
+  const modelCall = beginAgentModelCall();
+
+  return await withTransientLLMRetry(
+    async (attempt) => {
+      signal?.throwIfAborted();
+      const traceHeaders = agentTrajectoryHeaders(client._piModel?.baseUrl, modelCall, attempt, {
+        effort: client.defaults.thinkingBudget > 0 ? "enabled" : "disabled",
+        ...(client.defaults.thinkingBudget > 0
+          ? { budgetTokens: client.defaults.thinkingBudget }
+          : {}),
+      });
+      // Pipeline agents often perform long-form generation before yielding the
+      // first token. Keep that path bounded, but do not apply the tighter
+      // interactive-chat deadline to it.
+      const deadline = client.stream
+        ? createStreamActivityDeadline(
+            signal,
+            {
+              firstEventTimeoutMs: DEFAULT_PIPELINE_FIRST_STREAM_EVENT_TIMEOUT_MS,
+              idleTimeoutMs: DEFAULT_PIPELINE_STREAM_IDLE_TIMEOUT_MS,
+            },
+            {
+              firstEventTimeoutMs: options.firstEventTimeoutMs,
+              idleTimeoutMs: options.streamIdleTimeoutMs,
+            },
+          )
+        : undefined;
+      assertWithinContextWindow({
+        piModel: resolvePiModel(client, model),
+        model,
+        estimatedInputTokens: estimateLLMMessagesTokens(messages),
+        reservedOutputTokens: resolved.maxTokens,
+      });
+      try {
+        if (shouldUseNativeCustomTransport(client)) {
+          return await chatCompletionViaCustomOpenAICompatible(
+            client,
+            model,
+            messages,
+            resolved,
+            onStreamProgress,
+            onTextDelta,
+            deadline?.signal ?? signal,
+            traceHeaders,
+            deadline?.activity,
+          );
+        }
+        return await chatCompletionViaPiAi(
+          client,
+          model,
+          messages,
+          resolved,
+          onStreamProgress,
+          onTextDelta,
+          deadline?.signal ?? signal,
+          traceHeaders,
+          deadline?.activity,
+        );
+      } catch (error) {
+        throw deadline?.timeoutError() ?? error;
+      } finally {
+        deadline?.stop();
+      }
+    },
+    // Retrying after UI text deltas have been emitted can duplicate visible
+    // text; callers can also opt out (e.g. fast-fail diagnostics).
+    { enabled: (options.retry ?? true) && !onTextDelta, signal },
+  );
+}
+
 export async function chatCompletion(
   client: LLMClient,
   model: string,
@@ -1462,94 +1620,91 @@ export async function chatCompletion(
   },
 ): Promise<LLMResponse> {
   if (isLlmStubEnabled()) return Promise.resolve(stubChatCompletion(messages, model));
-  // C1 (v2.0.0)：删除 maxTokensCap 机制。per-call 显式传的 maxTokens 永远不被裁剪。
-  const resolved = {
-    temperature: clampTemperatureForModel(
-      client.service,
-      model,
-      options?.temperature ?? client.defaults.temperature,
-    ),
-    maxTokens: options?.maxTokens ?? client.defaults.maxTokens,
-    extra: client.defaults.extra,
-  };
-  const onStreamProgress = options?.onStreamProgress;
   const onTextDelta = options?.onTextDelta;
-  const signal = options?.signal;
+  // 스트리밍 중 폴백 판단용: 텍스트가 하나라도 방출됐으면 폴백 시 UI에 중복 텍스트가
+  // 쌓이므로 폴백 금지. 아직 방출된 게 없으면(404/500/빈 응답 등 요청 단위 실패)
+  // 폴백해도 UI 오염이 없다.
+  let sawDelta = false;
+  const primaryOptions: ChatCompletionOptions | undefined = onTextDelta
+    ? { ...options, onTextDelta: (t: string) => { sawDelta = true; onTextDelta(t); } }
+    : options;
   const errorCtx = { baseUrl: client._piModel?.baseUrl ?? "(unknown)", model, service: client.service };
-  const modelCall = beginAgentModelCall();
-
   try {
-    return await withTransientLLMRetry(
-      async (attempt) => {
-        signal?.throwIfAborted();
-        const traceHeaders = agentTrajectoryHeaders(client._piModel?.baseUrl, modelCall, attempt, {
-          effort: client.defaults.thinkingBudget > 0 ? "enabled" : "disabled",
-          ...(client.defaults.thinkingBudget > 0
-            ? { budgetTokens: client.defaults.thinkingBudget }
-            : {}),
-        });
-        // Pipeline agents often perform long-form generation before yielding the
-        // first token. Keep that path bounded, but do not apply the tighter
-        // interactive-chat deadline to it.
-        const deadline = client.stream
-          ? createStreamActivityDeadline(
-              signal,
-              {
-                firstEventTimeoutMs: DEFAULT_PIPELINE_FIRST_STREAM_EVENT_TIMEOUT_MS,
-                idleTimeoutMs: DEFAULT_PIPELINE_STREAM_IDLE_TIMEOUT_MS,
-              },
-              {
-                firstEventTimeoutMs: options?.firstEventTimeoutMs,
-                idleTimeoutMs: options?.streamIdleTimeoutMs,
-              },
-            )
-          : undefined;
-        assertWithinContextWindow({
-          piModel: resolvePiModel(client, model),
-          model,
-          estimatedInputTokens: estimateLLMMessagesTokens(messages),
-          reservedOutputTokens: resolved.maxTokens,
-        });
-        try {
-          if (shouldUseNativeCustomTransport(client)) {
-            return await chatCompletionViaCustomOpenAICompatible(
-              client,
-              model,
-              messages,
-              resolved,
-              onStreamProgress,
-              onTextDelta,
-              deadline?.signal ?? signal,
-              traceHeaders,
-              deadline?.activity,
-            );
-          }
-          return await chatCompletionViaPiAi(
-            client,
-            model,
-            messages,
-            resolved,
-            onStreamProgress,
-            onTextDelta,
-            deadline?.signal ?? signal,
-            traceHeaders,
-            deadline?.activity,
-          );
-        } catch (error) {
-          throw deadline?.timeoutError() ?? error;
-        } finally {
-          deadline?.stop();
-        }
-      },
-      // Retrying after UI text deltas have been emitted can duplicate visible
-      // text; callers can also opt out (e.g. fast-fail diagnostics).
-      { enabled: (options?.retry ?? true) && !onTextDelta, signal },
-    );
+    return await runChatCompletionWithRetries(client, model, messages, primaryOptions ?? {});
   } catch (error) {
-    // 注意：中断的流（PartialResponseError）不再"打捞"半截内容当成功返回——
+    // Gemma4 폴백 체인: aistudio -> openrouter:free -> ollama cloud.
+    // 비재귀: 체인을 한 바퀴(pass)씩만 돌리고, 한 바퀴 전부 실패하면 5분 대기 후
+    // 체인 전체를 다시 시도한다 (owner directive). 개별 타깃의 오류가 일시적이든
+    // 아니든(401/404 등) 독립 프로바이더이므로 항상 다음 타깃으로 넘어간다.
+    const chain = getFallbackChainForModel(model);
+    if (
+      !chain
+      || !shouldFallbackForError(error)
+      || options?.retry === false // doctor 등 진단 경로: 빠른 성공/실패가 목적
+      || (onTextDelta && sawDelta) // 스트리밍 UI: 이미 방출된 delta와 중복 방지
+    ) {
+      if (chain && !shouldFallbackForError(error)) {
+        // 진단용: 폴백 체인이 있는 모델인데 분류에 걸리지 않은 raw 에러를 남긴다
+        console.warn(`[inkos] fallback not engaged (unclassified error): ${String(error).slice(0, 300)}`);
+      }
+      throw wrapLLMError(error, errorCtx);
+    }
+    const signal = options?.signal;
+    const waitMs = readEnvInt("INKOS_FALLBACK_RETRY_WAIT_MS", 300_000); // 전체 체인 실패 후 대기 (기본 5분)
+    const maxPasses = readEnvInt("INKOS_FALLBACK_MAX_PASSES", 0);       // 0 = 무제한
+    let lastError: unknown = error;
+    let lastErrorCtx = errorCtx;
+    let pass = 0;
+    for (;;) {
+      pass++;
+      if (signal?.aborted) {
+        lastError = signal.reason ?? new Error("LLM request aborted");
+        break;
+      }
+      let sawTransientInPass = false;
+      let result: LLMResponse | undefined;
+      for (const target of chain) {
+        if (target.service === client.service && target.model === model) continue;
+        const fallbackClient = createFallbackClient(target, client);
+        if (!fallbackClient) {
+          console.warn(`[inkos] gemma4 fallback: ${target.label} skipped — ${target.apiKeyEnv} not set`);
+          continue;
+        }
+        // 타깃 모델 카드의 maxOutput을 넘는 명시적 maxTokens는 폴백 타깃에서만 클램프한다
+        // (프라이머리 per-call maxTokens는 C1 원칙대로 절대 클램프하지 않음).
+        const baseOptions: ChatCompletionOptions = options ?? {};
+        const cardMax = lookupModel(target.service, target.model)?.maxOutput;
+        const targetOptions = cardMax && baseOptions.maxTokens && baseOptions.maxTokens > cardMax
+          ? { ...baseOptions, maxTokens: cardMax }
+          : baseOptions;
+        try {
+          console.warn(`[inkos] gemma4 fallback: ${client.service}:${model} -> ${target.label}:${target.model} (reason: ${String(lastError).slice(0, 120)})`);
+          result = await runChatCompletionWithRetries(fallbackClient, target.model, messages, targetOptions);
+          break;
+        } catch (fbError) {
+          lastError = fbError;
+          lastErrorCtx = { baseUrl: fallbackClient._piModel?.baseUrl ?? "", model: target.model, service: target.service };
+          if (shouldFallbackForError(fbError)) sawTransientInPass = true;
+          console.warn(`[inkos] gemma4 fallback: ${target.label} failed — ${String(fbError).slice(0, 160)}`);
+          continue;
+        }
+      }
+      if (result) return result;
+      // 한 바퀴 전체가 설정성 오류(401/404 등)뿐이면 기다려도 회복되지 않는다.
+      if (!sawTransientInPass) break;
+      if (maxPasses > 0 && pass >= maxPasses) break;
+      console.warn(`[inkos] gemma4 fallback: all providers failed (pass ${pass}), retrying the whole chain in ${Math.round(waitMs / 1000)}s`);
+      try {
+        await abortableDelay(waitMs, signal);
+      } catch (abortError) {
+        lastError = abortError;
+        break;
+      }
+    }
+    // 주의：中断的流（PartialResponseError）不再"打捞"半截内容当成功返回——
     // 那会产出写到一半就结束的章节/设定文件。重试由 withTransientLLMRetry
     // 负责（完整重新生成）；重试耗尽后如实抛错。
-    throw wrapLLMError(error, errorCtx);
+    throw wrapLLMError(lastError, lastErrorCtx);
   }
 }
 
@@ -1631,7 +1786,7 @@ async function chatCompletionViaPiAi(
     }
     if (!content) {
       const diag = `usage=${response.usage.input}+${response.usage.output}`;
-      console.warn(`[inkos] LLM 非流式响应无文本内容 (${diag})`);
+      console.warn(`[inkos] LLM 비스트리밍 응답에 텍스트 없음 (${diag})`);
       throw new Error(`LLM returned empty response (${diag})`);
     }
     return {
@@ -1706,7 +1861,7 @@ async function chatCompletionViaPiAi(
   }
   if (!content) {
     const diag = `usage=${inputTokens}+${outputTokens}`;
-    console.warn(`[inkos] LLM 流式响应无文本内容 (${diag})`);
+    console.warn(`[inkos] LLM 스트리밍 응답에 텍스트 없음 (${diag})`);
     // usage=0+0 usually means the provider never processed the request
     // (rate-limited / unavailable / auth) rather than a silent model.
     const hint = inputTokens === 0 && outputTokens === 0

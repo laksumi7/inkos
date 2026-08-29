@@ -454,7 +454,7 @@ export class PipelineRunner {
   }
 
   private localize(language: LengthLanguage, messages: { zh: string; en: string }): string {
-    return language === "en" ? messages.en : messages.zh;
+    return language === "en" || language === "ko" ? messages.en : messages.zh;
   }
 
   private async resolveBookLanguage(
@@ -656,12 +656,14 @@ export class PipelineRunner {
       : `base:${base?.apiKey ?? ""}`;
     const stream = override.stream ?? base?.stream ?? true;
     const apiFormat = base?.apiFormat ?? "chat";
+    const thinkingBudget = (override as any).thinkingBudget ?? base?.thinkingBudget ?? 0;
     const cacheKey = [
       provider,
       override.baseUrl,
       apiKeySource,
       `stream:${stream}`,
       `format:${apiFormat}`,
+      `thinking:${thinkingBudget}`,
     ].join("|");
     let client = this.agentClients.get(cacheKey);
     if (!client) {
@@ -676,7 +678,7 @@ export class PipelineRunner {
         apiKey,
         model: override.model,
         temperature: base?.temperature ?? 0.7,
-        thinkingBudget: base?.thinkingBudget ?? 0,
+        thinkingBudget,
         apiFormat,
         stream,
       });

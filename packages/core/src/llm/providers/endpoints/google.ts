@@ -45,6 +45,7 @@ export const GOOGLE: InkosEndpoint = {
     { id: "gemma-3-4b-it", maxOutput: 8192, contextWindowTokens: 40960 },
     { id: "gemma-3-12b-it", maxOutput: 8192, contextWindowTokens: 40960 },
     { id: "gemma-3-27b-it", maxOutput: 8192, contextWindowTokens: 139264 },
+    { id: "gemma-4-31b-it", maxOutput: 16384, contextWindowTokens: 262144, releasedAt: "2026-04-02" },
     { id: "gemma-3n-e2b-it", maxOutput: 2048, contextWindowTokens: 10240 },
     { id: "gemma-3n-e4b-it", maxOutput: 2048, contextWindowTokens: 10240 },
   ],

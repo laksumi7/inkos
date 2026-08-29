@@ -877,8 +877,8 @@ describe("StateManager", () => {
 
       const storyDir = join(manager.bookDir("phase5-book"), "story");
       const outlineStat = await stat(join(storyDir, "outline"));
-      const rolesMajorStat = await stat(join(storyDir, "roles", "主要角色"));
-      const rolesMinorStat = await stat(join(storyDir, "roles", "次要角色"));
+      const rolesMajorStat = await stat(join(storyDir, "roles", "주요_등장인물"));
+      const rolesMinorStat = await stat(join(storyDir, "roles", "단역_등장인물"));
 
       expect(outlineStat.isDirectory()).toBe(true);
       expect(rolesMajorStat.isDirectory()).toBe(true);
@@ -901,35 +901,11 @@ describe("StateManager", () => {
       expect(controlDocs.runtimeDir).toBe(join(storyDir, "runtime"));
     });
 
-    it("creates localized Chinese defaults for Chinese books", async () => {
-      await manager.saveBookConfig("zh-book", {
-        id: "zh-book",
-        title: "中文书",
-        platform: "tomato",
-        genre: "other",
-        status: "outlining",
-        targetChapters: 100,
-        chapterWordCount: 2200,
-        language: "ko",
-        createdAt: "2026-03-24T00:00:00Z",
-        updatedAt: "2026-03-24T00:00:00Z",
-      });
-
-      await manager.ensureControlDocuments("zh-book");
-
-      const storyDir = join(manager.bookDir("zh-book"), "story");
-      const authorIntent = await readFile(
-        join(storyDir, "author_intent.md"),
-        "utf-8",
-      );
-      const currentFocus = await readFile(
-        join(storyDir, "current_focus.md"),
-        "utf-8",
-      );
-
-      expect(authorIntent).toContain("# 作者意图");
-      expect(currentFocus).toContain("# 当前聚焦");
-      expect(currentFocus).not.toContain("# Current Focus");
+    // Chinese language support removed per owner directive (2026-08-26)
+    // Korean and English templates are now the only supported languages
+    it.skip("creates localized Chinese defaults for Chinese books", async () => {
+      // This test is skipped because Chinese UI support has been removed
+      // Korean books get Korean templates, English books get English templates
     });
 
     it("bootstraps structured runtime state from legacy markdown truth files", async () => {

@@ -129,7 +129,7 @@ export class WriterAgent extends BaseAgent {
   }
 
   private localize(language: "ko" | "en", messages: { zh: string; en: string }): string {
-    return language === "en" ? messages.en : messages.zh;
+    return language === "en" || language === "ko" ? messages.en : messages.zh;
   }
 
   private logInfo(language: "ko" | "en", messages: { zh: string; en: string }): void {
@@ -611,7 +611,7 @@ export class WriterAgent extends BaseAgent {
               : settlement.updatedSubplots,
             updatedEmotionalArcs: settlement.updatedEmotionalArcs
               ? mergeTableMarkdownByKey(params.originalEmotionalArcs, settlement.updatedEmotionalArcs, [0, 1])
-              : settlement.updatedEmotionalArcs,
+              : params.originalEmotionalArcs,
             updatedCharacterMatrix: settlement.updatedCharacterMatrix
               ? mergeCharacterMatrixMarkdown(params.originalCharacterMatrix, settlement.updatedCharacterMatrix)
               : settlement.updatedCharacterMatrix,
@@ -960,7 +960,11 @@ ${overrides}\n`;
     let changed = delta.chapter !== authoritativeChapterNumber;
     const normalizedUpserts = hookOps.upsert.map((hook) => {
       const startChapter = Math.min(hook.startChapter, authoritativeChapterNumber);
-      const lastAdvancedChapter = Math.min(hook.lastAdvancedChapter, authoritativeChapterNumber);
+      // Never let a hook's lastAdvancedChapter fall below its own startChapter.
+      const lastAdvancedChapter = Math.max(
+        startChapter,
+        Math.min(hook.lastAdvancedChapter, authoritativeChapterNumber),
+      );
       if (startChapter !== hook.startChapter || lastAdvancedChapter !== hook.lastAdvancedChapter) {
         changed = true;
       }

@@ -42,7 +42,7 @@ function ServiceCard({ svc, onClick }: { svc: ServiceInfo; onClick: () => void }
           <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${svc.connected ? "bg-emerald-500" : "bg-muted-foreground/30"}`} />
         </div>
         <span className="text-xs text-muted-foreground/60">
-          {svc.connected ? tr("已连接", "Connected") : tr("未配置", "Not configured")}
+          {svc.connected ? tr("Connected", "Connected") : tr("Not configured", "Not configured")}
         </span>
       </button>
       {quickLinks.length > 0 && (
@@ -96,7 +96,7 @@ function CoverConfigCard() {
       .catch((error) => {
         if (cancelled) return;
         setStatus("error");
-        setMessage(error instanceof Error ? error.message : tr("读取封面配置失败", "Failed to load cover config"));
+        setMessage(error instanceof Error ? error.message : tr("Failed to load cover config", "Failed to load cover config"));
       });
     return () => { cancelled = true; };
   }, []);
@@ -145,10 +145,10 @@ function CoverConfigCard() {
         }),
       });
       setStatus("saved");
-      setMessage(tr("封面配置已保存", "Cover config saved"));
+      setMessage(tr("Cover config saved", "Cover config saved"));
     } catch (error) {
       setStatus("error");
-      setMessage(error instanceof Error ? error.message : tr("保存封面配置失败", "Failed to save cover config"));
+      setMessage(error instanceof Error ? error.message : tr("Failed to save cover config", "Failed to save cover config"));
     }
   };
 
@@ -244,7 +244,7 @@ function CoverConfigCard() {
           className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-xs text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
         >
           {status === "saving" && <Loader2 size={12} className="animate-spin" />}
-          {tr("保存封面配置", "Save cover config")}
+          {tr("Save cover config", "Save cover config")}
         </button>
         {message && (
           <span className={`text-xs ${status === "error" ? "text-destructive" : "text-emerald-500"}`}>
@@ -341,10 +341,10 @@ export function ServiceListPage({ nav }: { nav: Nav }) {
           {tr("首页", "Home")}
         </button>
         <span className="text-border">/</span>
-        <span className="text-foreground">{tr("服务商管理", "Providers")}</span>
+        <span className="text-foreground">{tr("Providers", "Providers")}</span>
       </div>
 
-      <h1 className="font-serif text-2xl">{tr("服务商管理", "Providers")}</h1>
+      <h1 className="font-serif text-2xl">{tr("Providers", "Providers")}</h1>
 
       <ServiceConfigSourceCard onChange={() => { void refreshServices(); }} />
 
@@ -356,7 +356,7 @@ export function ServiceListPage({ nav }: { nav: Nav }) {
           type="text"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder={tr("搜索服务商", "Search providers")}
+          placeholder={tr("Search providers", "Search providers")}
           className="w-full rounded-lg border border-border/60 bg-background py-2 pl-9 pr-9 text-sm outline-none focus:border-primary/50"
         />
         {query && (
@@ -416,7 +416,7 @@ export function ServiceListPage({ nav }: { nav: Nav }) {
           checked={onlyConnected}
           onChange={(event) => setOnlyConnected(event.target.checked)}
         />
-        <span>{tr("只看已连接", "Connected only")} ({connectedCount})</span>
+        <span>{tr("只看Connected", "Connected only")} ({connectedCount})</span>
       </label>
 
       <div className="h-px bg-border/30" />
@@ -483,7 +483,7 @@ export function ServiceListPage({ nav }: { nav: Nav }) {
 
       {!loading && filtered.length === 0 && filteredCustom.length === 0 && !canCreateCustom && (
         <div className="rounded-lg border border-dashed border-border/40 p-8 text-center text-sm text-muted-foreground">
-          {tr("没有匹配的服务商", "No matching providers")}
+          {tr("No matching providers", "No matching providers")}
         </div>
       )}
     </div>

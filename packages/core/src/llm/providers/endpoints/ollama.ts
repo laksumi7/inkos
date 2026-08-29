@@ -6,6 +6,7 @@
  * - API 文档：https://github.com/ollama/ollama/blob/main/docs/api.md
  *
  * - 默认 baseUrl 指向本地 11434，inkos 通过 OpenAI 兼容模式 (/v1) 接入。
+ * - Ollama Cloud: https://ollama.com/v1 (apiKey: OLLAMA_API_KEY)
  */
 import type { InkosEndpoint } from "../types.js";
 
@@ -44,6 +45,16 @@ export const OLLAMA: InkosEndpoint = {
     { id: "gemma2:2b", maxOutput: 4096, contextWindowTokens: 8192 },
     { id: "gemma2", maxOutput: 4096, contextWindowTokens: 8192 },
     { id: "gemma2:27b", maxOutput: 4096, contextWindowTokens: 8192 },
+    { id: "gemma3:27b", maxOutput: 16384, contextWindowTokens: 131072, releasedAt: "2025-04-02" },
+    { id: "gemma3:12b", maxOutput: 16384, contextWindowTokens: 131072 },
+    { id: "gemma3:4b", maxOutput: 16384, contextWindowTokens: 131072 },
+    // Gemma 4 31B heretic / uncensored variants (Ollama Library community)
+    { id: "gemma4:31b", maxOutput: 16384, contextWindowTokens: 262144, releasedAt: "2026-04-02" }, // Ollama Cloud 검증 ID
+    { id: "batiai/gemma4-31b", maxOutput: 16384, contextWindowTokens: 262144, releasedAt: "2025-04-02" },
+    { id: "juilpark/gemma-4-31B-it-uncensored-heretic", maxOutput: 16384, contextWindowTokens: 262144, releasedAt: "2025-04-02" },
+    { id: "HammerAI/gemma-4-31b-heretic", maxOutput: 16384, contextWindowTokens: 262144, releasedAt: "2025-04-02" },
+    { id: "gemma4-31b", maxOutput: 16384, contextWindowTokens: 262144, releasedAt: "2026-04-02" },
+    { id: "gemma-4-31b-it", maxOutput: 16384, contextWindowTokens: 262144, releasedAt: "2026-04-02" },
     { id: "codegemma:2b", maxOutput: 4096, contextWindowTokens: 8192 },
     { id: "codegemma", maxOutput: 4096, contextWindowTokens: 8192 },
     { id: "phi3", maxOutput: 4096, contextWindowTokens: 128000 },

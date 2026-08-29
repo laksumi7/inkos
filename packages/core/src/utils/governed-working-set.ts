@@ -106,7 +106,14 @@ export function mergeTableMarkdownByKey(
 ): string {
   const originalTable = parseSingleTable(original);
   const updatedTable = parseSingleTable(updated);
-  if (!originalTable || !updatedTable || updatedTable.dataRows.length === 0) {
+  // When the settlement contributes nothing (blank string, or a header-only
+  // table with zero data rows), preserve the existing `original` rows instead
+  // of discarding them. Only fall back to `updated` when there is no original
+  // to keep. This guarantees re-runs / partial settlements never drop rows.
+  if (!updatedTable || updatedTable.dataRows.length === 0) {
+    return originalTable ? original : updated;
+  }
+  if (!originalTable) {
     return updated;
   }
 

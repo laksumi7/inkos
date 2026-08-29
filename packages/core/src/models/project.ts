@@ -43,7 +43,6 @@ export const LLMConfigSchema = z.object({
 });
 
 export type LLMConfig = z.infer<typeof LLMConfigSchema>;
-
 export const NotifyChannelSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("telegram"),
@@ -71,7 +70,6 @@ export const NotifyChannelSchema = z.discriminatedUnion("type", [
 ]);
 
 export type NotifyChannel = z.infer<typeof NotifyChannelSchema>;
-
 export const DetectionConfigSchema = z.object({
   provider: z.enum(["gptzero", "originality", "custom"]).default("custom"),
   apiUrl: z.string().url(),
@@ -83,7 +81,6 @@ export const DetectionConfigSchema = z.object({
 });
 
 export type DetectionConfig = z.infer<typeof DetectionConfigSchema>;
-
 export const QualityGatesSchema = z.object({
   maxAuditRetries: z.number().int().min(0).max(10).default(2),
   pauseAfterConsecutiveFailures: z.number().int().min(1).default(3),
@@ -91,13 +88,11 @@ export const QualityGatesSchema = z.object({
 });
 
 export type QualityGates = z.infer<typeof QualityGatesSchema>;
-
 export const FoundationConfigSchema = z.object({
   reviewRetries: z.number().int().min(0).max(10).default(2),
 });
 
 export type FoundationConfig = z.infer<typeof FoundationConfigSchema>;
-
 export const WritingConfigSchema = z.object({
   reviewRetries: z.number().int().min(0).max(10).default(1),
   reviewMode: z.enum(["auto", "manual"]).default("auto"),
@@ -105,19 +100,17 @@ export const WritingConfigSchema = z.object({
 });
 
 export type WritingConfig = z.infer<typeof WritingConfigSchema>;
-
 export const AgentLLMOverrideSchema = z.object({
   model: z.string().min(1),
   provider: z.enum(["anthropic", "openai", "custom"]).optional(),
   baseUrl: z.string().url().optional(),
   apiKeyEnv: z.string().optional(),
   stream: z.boolean().optional(),
+  thinkingBudget: z.number().int().min(0).max(32768).optional(),
 });
 
 export type AgentLLMOverride = z.infer<typeof AgentLLMOverrideSchema>;
-
 const ModelOverrideValueSchema = z.union([z.string(), AgentLLMOverrideSchema]);
-
 export const ResearchSearchConfigSchema = z.object({
   enabled: z.boolean().default(false),
   provider: z.enum(["tavily", "custom"]).default("tavily"),
@@ -130,7 +123,6 @@ export const ResearchSearchConfigSchema = z.object({
 });
 
 export type ResearchSearchConfig = z.infer<typeof ResearchSearchConfigSchema>;
-
 export const ProjectConfigSchema = z.object({
   name: z.string().min(1),
   version: z.literal("0.1.0"),

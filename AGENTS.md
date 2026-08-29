@@ -81,28 +81,59 @@ Always run `pnpm -r test` before committing. The three suites:
 - `packages/cli` — 233 tests (incl. real CLI integration via `dist/index.js`)
 - `packages/studio` — 580 tests
 
-## 5. Local LLM (gemma4 on h3family)
+## 5. LLM routing (2026-08-29: external writer + provider fallback chain)
 
-The writer (and all agents) run against a local **gemma4 30B Q8_0** llama.cpp server
-on host `h3family`, port 8081 (localhost-bound there).
+Owner moved the writer to the **external** Gemini (AI Studio) OpenAI-compatible
+endpoint, with a provider fallback chain for gemma-4 calls. Per the 2026-08-29
+session:
 
-```bash
-scripts/dev-tunnel.sh        # opens SSH tunnel localhost:18081 -> h3family:8081
-```
+| Role | Provider / model | Notes |
+|---|---|---|
+| Writer / reviser (creative) | aistudio `gemma-4-31b-it` (OpenAI-compat `/v1beta/openai`) | `modelOverrides` in each project's `inkos.json`, key via `GEMINI_API_KEY` |
+| Architect / auditor / chapter-analyzer (judgement) | local `qwen38nf` @ `192.168.55.42:8083` | key via `INKOS_LLM_API_KEY` |
+| Studio default (chat + uncovered agents) | openrouter `nvidia/nemotron-3-ultra-550b-a55b:free` | set via Studio UI; openrouter picker list pruned to `:free` only |
 
-`.env` at repo root:
+### Gemma4 fallback chain (`core/src/llm/fallback.ts`)
 
-```
-INKOS_LLM_PROVIDER=custom
-INKOS_LLM_BASE_URL=http://127.0.0.1:18081/v1
-INKOS_LLM_MODEL=gemma4
-INKOS_LLM_API_KEY=not-needed
-```
+Any chat call whose model matches `isGemma4FallbackModel()` retries across
+providers before failing, then loops the whole chain every 5 min until success:
+
+1. current primary (5 attempts, backoff 3/8/20/45 s)
+2. aistudio (native google-generative-ai)
+3. openrouter `google/gemma-4-31b-it:free`
+4. ollama cloud `gemma4:31b` (all three IDs verified live 2026-08-29)
+
+Fallback engages on: 429/5xx/404, rate-limit phrasing, stream inactivity
+(`produced no event`), empty stream (`usage=0+0`), conn-refused/DNS. Skipped
+when: `retry:false` (doctor probes), deltas already streamed to the UI
+(mid-stream death), or the model isn't gemma-4.
+
+Owner-known pitfall: `resolveOverride` historically inherited the **base
+service** into override clients, so a Studio chat model (openrouter) leaked into
+writer calls (wrong model id -> 404 per call). Fixed: override clients use
+`service: "custom"` with the override's own baseUrl.
+
+API keys for the chain live in `~/.inkos/.env` (GEMINI/GOOGLE/OPENROUTER/OLLAMA
+API keys — copied from the Hermes env on 2026-08-29).
+
+Historical note (2026-08-27, superseded 2026-08-29): all agents ran against
+local llama.cpp servers on h3family — writer was local `gemma4`@8081 and
+judgement `qwen38`@8082. Today the writer moved to the external aistudio
+endpoint (table above), judgement models live on 8083 (`qwen38nf`), and the old
+`~/.inkos/.env` `INKOS_LLM_*` block is gone — that file now only carries
+provider API keys for the fallback chain.
 
 Notes:
-- Direct `h3family:8081` is NOT reachable (Tailscale IP, service bound to loopback);
-  the tunnel is required. Re-run `scripts/dev-tunnel.sh` after reboot.
-- Speed ≈ 10–15 t/s. Long chapter generation takes minutes; that is expected.
+- `h3family` hostname on the Pi5 currently resolves via Tailscale magic DNS
+  (100.x), which is firewalled at h3family — **use the LAN IP `192.168.55.42`**,
+  not the `h3family` hostname, in all configs.
+- The model server binds `0.0.0.0`, so LAN-direct works; the SSH tunnel
+  (`inkos-tunnel` / `inkos-studio` systemd services) was **removed** on
+  2026-08-27 — do not restart it.
+- Local generation speed ≈ 10–15 t/s. Long chapter generation takes minutes;
+  that is expected.
+- Studio pitfall: the write pipeline MUST read `modelOverrides` from
+  `inkos.json`, never the chat session's model — see the pitfall note above.
 - localhost/private endpoints skip API-key validation (`llm-endpoint-auth.ts`).
 
 ## 6. Using it (and hermes integration)

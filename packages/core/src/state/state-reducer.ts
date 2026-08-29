@@ -52,7 +52,9 @@ export function applyRuntimeStateDelta(params: {
     throw new Error(`duplicate summary row for chapter ${delta.chapterSummary.chapter}`);
   }
 
-  const hooks = applyHookOps(snapshot.hooks, delta);
+  const hooks = {
+    hooks: applyHookOps(snapshot.hooks, delta).hooks.map(clampHookAdvance),
+  };
   const currentState = applyCurrentStatePatch(
     snapshot.currentState,
     snapshot.manifest.language,
@@ -100,7 +102,8 @@ function applyHookOps(hooksState: HooksState, delta: RuntimeStateDelta): HooksSt
       throw new Error(`invalid hook ${hook.hookId}: ${admission.reason}`);
     }
 
-    hooksById.set(hook.hookId, { ...hook });
+    // Never let a hook's lastAdvancedChapter fall below its own startChapter.
+    hooksById.set(hook.hookId, clampHookAdvance(hook));
   }
 
   for (const hookId of delta.hookOps.resolve) {
@@ -112,7 +115,10 @@ function applyHookOps(hooksState: HooksState, delta: RuntimeStateDelta): HooksSt
     hooksById.set(hookId, {
       ...existing,
       status: "resolved",
-      lastAdvancedChapter: Math.max(existing.lastAdvancedChapter, delta.chapter),
+      lastAdvancedChapter: clampHookAdvance({
+        ...existing,
+        lastAdvancedChapter: Math.max(existing.lastAdvancedChapter, delta.chapter),
+      }).lastAdvancedChapter,
     });
   }
 
@@ -124,7 +130,10 @@ function applyHookOps(hooksState: HooksState, delta: RuntimeStateDelta): HooksSt
     hooksById.set(hookId, {
       ...existing,
       status: "deferred",
-      lastAdvancedChapter: Math.max(existing.lastAdvancedChapter, delta.chapter),
+      lastAdvancedChapter: clampHookAdvance({
+        ...existing,
+        lastAdvancedChapter: Math.max(existing.lastAdvancedChapter, delta.chapter),
+      }).lastAdvancedChapter,
     });
   }
 
@@ -135,6 +144,18 @@ function applyHookOps(hooksState: HooksState, delta: RuntimeStateDelta): HooksSt
       || left.hookId.localeCompare(right.hookId)
     )),
   };
+}
+
+/**
+ * Guard: a hook can never legitimately have been "advanced" before the chapter
+ * it started in. The settlement model occasionally emits a lastAdvancedChapter
+ * below startChapter (especially on re-runs or when it only touched newer
+ * hooks), which would corrupt stale/silence heuristics. Clamp to at least
+ * startChapter. `startChapter` itself is always valid.
+ */
+function clampHookAdvance(hook: HookRecord): HookRecord {
+  const safe = Math.max(hook.startChapter, hook.lastAdvancedChapter);
+  return safe === hook.lastAdvancedChapter ? hook : { ...hook, lastAdvancedChapter: safe };
 }
 
 function mergeHookRecord(existing: HookRecord, incoming: HookRecord): HookRecord {

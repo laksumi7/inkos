@@ -20,7 +20,7 @@ vi.mock("node:child_process", () => ({
 }));
 
 vi.mock("../utils.js", async (importOriginal) => {
-  const actual = await importOriginal();
+  const actual = await importOriginal<typeof import("../utils.js")>();
   return {
     ...actual,
     findProjectRoot: vi.fn(() => "/project"),

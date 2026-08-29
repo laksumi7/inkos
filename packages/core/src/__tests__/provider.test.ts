@@ -195,7 +195,7 @@ describe("chatCompletion via pi-ai", () => {
       chatCompletion(client, "test-model", [{ role: "user", content: "ping" }]),
     );
 
-    expect(error.message).toContain("API 返回 400");
+    expect(error.message).toContain("API 400");
     expect(error.message).toContain("temperature");
     expect(error.message).not.toMatch(/kkaiapi/i);
   });
@@ -208,7 +208,7 @@ describe("chatCompletion via pi-ai", () => {
       chatCompletion(client, "test-model", [{ role: "user", content: "ping" }]),
     );
 
-    expect(error.message).toContain("API 返回 401");
+    expect(error.message).toContain("API 401");
   });
 
   it("wraps connection errors with a friendly message", async () => {
@@ -219,7 +219,7 @@ describe("chatCompletion via pi-ai", () => {
       chatCompletion(client, "test-model", [{ role: "user", content: "ping" }]),
     );
 
-    expect(error.message).toContain("无法连接到 API 服务");
+    expect(error.message).toContain("API 서비스에 연결할 수 없습니다");
     expect(error.message).not.toMatch(/kkaiapi/i);
   });
 

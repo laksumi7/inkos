@@ -206,7 +206,7 @@ function SkillPickerPanel({
       <div className="border-b border-border/40 px-4 py-3">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <div className="text-sm font-bold">{isZh ? "选择 Agent Skill" : "Select Agent Skills"}</div>
+            <div className="text-sm font-bold">{isZh ? "Select Agent Skills" : "Select Agent Skills"}</div>
             <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
               {isZh
                 ? "Agent 会按当前意图自主调用；点选 Skill 可强制它随下一条消息启用。"
@@ -221,7 +221,7 @@ function SkillPickerPanel({
               className="flex items-center gap-1.5 rounded-lg border border-border/50 px-3 py-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary disabled:opacity-40"
             >
               <FolderUp size={13} />
-              {isZh ? "导入" : "Import"}
+              {isZh ? "Import" : "Import"}
             </button>
             <input
               ref={folderInputRef}
@@ -241,20 +241,20 @@ function SkillPickerPanel({
         {createError ? <div className="mb-3 rounded-xl bg-destructive/10 px-3 py-2 text-xs text-destructive">{createError}</div> : null}
         {diagnostics?.length ? (
           <div className="mb-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
-            <div className="font-semibold">{isZh ? "部分外部 Skill 未加载" : "Some external skills were not loaded"}</div>
+            <div className="font-semibold">{isZh ? "Some external skills were not loaded" : "Some external skills were not loaded"}</div>
             {diagnostics.slice(0, 4).map((item, index) => (
               <div key={`${item.path ?? "skill"}-${index}`} className="mt-1 break-all">
-                {item.path ? `${item.path}: ` : ""}{item.message ?? (isZh ? "格式无效" : "Invalid format")}
+                {item.path ? `${item.path}: ` : ""}{item.message ?? (isZh ? "Invalid format" : "Invalid format")}
               </div>
             ))}
           </div>
         ) : null}
         {loading ? (
-          <div className="px-2 py-6 text-center text-sm text-muted-foreground">{isZh ? "加载 Skill..." : "Loading skills..."}</div>
+          <div className="px-2 py-6 text-center text-sm text-muted-foreground">{isZh ? "Loading skills..." : "Loading skills..."}</div>
         ) : error ? (
           <div className="rounded-xl bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</div>
         ) : skills.length === 0 ? (
-          <div className="px-2 py-6 text-center text-sm text-muted-foreground">{isZh ? "还没有可用 Skill。" : "No skills available yet."}</div>
+          <div className="px-2 py-6 text-center text-sm text-muted-foreground">{isZh ? "No skills available yet." : "No skills available yet."}</div>
         ) : (
           <div className="grid gap-2 md:grid-cols-2">
             {skills.map((skill) => {
@@ -324,16 +324,16 @@ export function ChatPage({ activeBookId, mode = activeBookId ? "book" : "book-cr
   const fileInputRef = useRef<HTMLInputElement>(null);
   const autoScrollPinnedRef = useRef(true);
 
-  const isZh = t("nav.connected") === "\u5DF2\u8FDE\u63A5";
+  const isZh = false; // Chinese UI disabled; use English as default
   const hasBook = Boolean(activeBookId);
   const currentSessionKind: ChatSessionKind = activeSession?.sessionKind
     ?? (mode === "interactive-film-authoring" ? "interactive-film-authoring"
       : mode === "book-create" ? "book-create"
       : activeBookId ? "book" : "chat");
   const playMode = activeSession?.playMode;
-  // A play session must pick its playstyle (点着玩 / 自由玩) before chatting.
+  // A play session must pick its playstyle (Choices / Free) before chatting.
   const needsPlayModeChoice = currentSessionKind === "play" && !playMode;
-  // Even in 点着玩 the world is shaped by free typing first; the choice panel
+  // Even in Choices the world is shaped by free typing first; the choice panel
   // only replaces the input once play has actually started (a play tool
   // produced choices).
   const playChoiceSet = useMemo(
@@ -439,7 +439,7 @@ export function ChatPage({ activeBookId, mode = activeBookId ? "book" : "book-cr
   }, [services, modelsByService]);
 
   const selectedModelLabel = useMemo(() => {
-    if (!selectedModel) return isZh ? "选择模型" : "Select model";
+    if (!selectedModel) return isZh ? "Select model" : "Select model";
     const group = groupedModels.find((item) => item.service === selectedService);
     const model = group?.models.find((item) => item.id === selectedModel);
     const modelLabel = model?.name ?? selectedModel;
@@ -589,7 +589,7 @@ export function ChatPage({ activeBookId, mode = activeBookId ? "book" : "book-cr
     }
     setAttachedFiles((prev) => [...prev, ...accepted].slice(0, MAX_CHAT_ATTACHMENTS));
     setAttachmentError(rejected.length > 0
-      ? (isZh ? `以下文件过大，未添加：${rejected.join("、")}` : `Some files were too large: ${rejected.join(", ")}`)
+      ? (isZh ? `Some files were too large：${rejected.join("、")}` : `Some files were too large: ${rejected.join(", ")}`)
       : null);
   };
 
@@ -801,7 +801,7 @@ export function ChatPage({ activeBookId, mode = activeBookId ? "book" : "book-cr
               <Gamepad2 size={24} className="text-muted-foreground" />
             </div>
             <p className="text-sm text-muted-foreground/70 max-w-md leading-7">
-              {isZh ? "选个玩法，进去再聊你想玩的世界。" : "Pick a playstyle, then describe the world you want in chat."}
+              {isZh ? "Pick a playstyle, then describe the world you want in chat." : "Pick a playstyle, then describe the world you want in chat."}
             </p>
             <div className="flex gap-3">
               <button
@@ -809,16 +809,16 @@ export function ChatPage({ activeBookId, mode = activeBookId ? "book" : "book-cr
                 onClick={() => { if (activeSessionId) setSessionPlayMode(activeSessionId, "guided"); }}
                 className="w-40 rounded-xl border border-border/50 bg-secondary/30 px-4 py-3 text-left transition-all hover:border-primary/40 hover:bg-primary/5"
               >
-                <div className="text-sm font-medium text-foreground">{isZh ? "点着玩" : "Choices"}</div>
-                <div className="mt-1 text-xs leading-5 text-muted-foreground">{isZh ? "GM 给选项，点着推进" : "Pick from offered actions"}</div>
+                <div className="text-sm font-medium text-foreground">{isZh ? "Choices" : "Choices"}</div>
+                <div className="mt-1 text-xs leading-5 text-muted-foreground">{isZh ? "Pick from offered actions" : "Pick from offered actions"}</div>
               </button>
               <button
                 type="button"
                 onClick={() => { if (activeSessionId) setSessionPlayMode(activeSessionId, "open"); }}
                 className="w-40 rounded-xl border border-border/50 bg-secondary/30 px-4 py-3 text-left transition-all hover:border-primary/40 hover:bg-primary/5"
               >
-                <div className="text-sm font-medium text-foreground">{isZh ? "自由玩" : "Free"}</div>
-                <div className="mt-1 text-xs leading-5 text-muted-foreground">{isZh ? "自己打字，想干嘛干嘛" : "Type anything you want"}</div>
+                <div className="text-sm font-medium text-foreground">{isZh ? "Free" : "Free"}</div>
+                <div className="mt-1 text-xs leading-5 text-muted-foreground">{isZh ? "Type anything you want" : "Type anything you want"}</div>
               </button>
             </div>
           </div>
@@ -922,7 +922,7 @@ export function ChatPage({ activeBookId, mode = activeBookId ? "book" : "book-cr
               <Message from="assistant">
                 <MessageContent>
                   <Shimmer className="text-sm" duration={1.5}>
-                    {isZh ? "思考中..." : "Thinking..."}
+                    {isZh ? "Thinking..." : "Thinking..."}
                   </Shimmer>
                 </MessageContent>
               </Message>
@@ -977,7 +977,7 @@ export function ChatPage({ activeBookId, mode = activeBookId ? "book" : "book-cr
               className="flex items-center gap-1.5 rounded-lg border border-border/50 bg-secondary/30 px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary"
             >
               <RotateCcw size={14} />
-              {isZh ? "重试上一条消息" : "Retry last message"}
+              {isZh ? "Retry last message" : "Retry last message"}
             </button>
           </div>
         </div>
@@ -1270,13 +1270,13 @@ function ModelPickerContent({
         ))}
         {filtered.length === 0 && (
           <div className="px-3 py-4 text-xs text-muted-foreground/50 text-center italic">
-            无匹配模型
+            No matching models
           </div>
         )}
       </div>
       <div className="border-t border-border/30">
         <DropdownMenuItem onClick={onManage} className="text-primary">
-          管理服务商
+          Manage providers
         </DropdownMenuItem>
       </div>
     </DropdownMenuContent>

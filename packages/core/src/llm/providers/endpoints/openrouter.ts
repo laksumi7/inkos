@@ -26,6 +26,8 @@ export const OPENROUTER: InkosEndpoint = {
   writingTemperature: 1,
   models: [
     { id: "openrouter/auto", maxOutput: 4096, contextWindowTokens: 2000000, enabled: true },
+    { id: "google/gemma-4-31b-it", maxOutput: 16384, contextWindowTokens: 262144, releasedAt: "2026-04-02" },
+    { id: "google/gemma-4-31b-it:free", maxOutput: 16384, contextWindowTokens: 262144, releasedAt: "2026-04-02" },
     { id: "deepseek/deepseek-chat-v3.1", maxOutput: 4096, contextWindowTokens: 163840, releasedAt: "2025-08-21" },
     { id: "google/gemini-3.1-flash-image-preview", maxOutput: 65536, contextWindowTokens: 131072, releasedAt: "2026-02-26" },
     { id: "google/gemini-3-pro-image-preview", maxOutput: 32768, contextWindowTokens: 163840, releasedAt: "2025-11-20" },

@@ -9,5 +9,40 @@
     },
     "maxConcurrentBooks": 3
   },
-  "language": "ko"
+  "language": "ko",
+  "modelOverrides": {
+    "writer": {
+      "model": "gemma-4-31b-it",
+      "provider": "custom",
+      "baseUrl": "https://generativelanguage.googleapis.com/v1beta/openai",
+      "apiKeyEnv": "GEMINI_API_KEY"
+    },
+    "reviser": {
+      "model": "gemma-4-31b-it",
+      "provider": "custom",
+      "baseUrl": "https://generativelanguage.googleapis.com/v1beta/openai",
+      "apiKeyEnv": "GEMINI_API_KEY"
+    },
+    "architect": {
+      "model": "qwen38nf",
+      "provider": "custom",
+      "baseUrl": "http://192.168.55.42:8083/v1",
+      "apiKeyEnv": "INKOS_LLM_API_KEY",
+      "thinkingBudget": 16384
+    },
+    "auditor": {
+      "model": "qwen38nf",
+      "provider": "custom",
+      "baseUrl": "http://192.168.55.42:8083/v1",
+      "apiKeyEnv": "INKOS_LLM_API_KEY",
+      "thinkingBudget": 16384
+    },
+    "chapter-analyzer": {
+      "model": "qwen38nf",
+      "provider": "custom",
+      "baseUrl": "http://192.168.55.42:8083/v1",
+      "apiKeyEnv": "INKOS_LLM_API_KEY",
+      "thinkingBudget": 16384
+    }
+  }
 }

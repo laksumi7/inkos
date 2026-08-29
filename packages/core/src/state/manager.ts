@@ -48,13 +48,13 @@ export class StateManager {
 
   private static defaultAuthorIntent(language: "ko" | "en"): string {
     return language === "ko"
-      ? "# 作者意图\n\n（在这里描述这本书的长期创作方向。）\n"
+      ? "# 작가 의도\n\n(이 책의 장기적인 창작 방향과 작가로서의 목표를 기술하세요.)\n"
       : "# Author Intent\n\n(Describe the long-horizon vision for this book here.)\n";
   }
 
   private static defaultCurrentFocus(language: "ko" | "en"): string {
     return language === "ko"
-      ? "# 当前聚焦\n\n## 当前重点\n\n（描述接下来 1-3 章最需要优先推进的内容。）\n"
+      ? "# 현재 집중 사항\n\n## 활성 초점\n\n(다음 1-3화에서 우선적으로 진행해야 할 내용을 설명하세요.)\n"
       : "# Current Focus\n\n## Active Focus\n\n(Describe what the next 1-3 chapters should prioritize.)\n";
   }
 
@@ -71,8 +71,8 @@ export class StateManager {
     const storyDir = join(bookDir, "story");
     const runtimeDir = join(storyDir, "runtime");
     const outlineDir = join(storyDir, "outline");
-    const rolesMajorDir = join(storyDir, "roles", "主要角色");
-    const rolesMinorDir = join(storyDir, "roles", "次要角色");
+    const rolesMajorDir = join(storyDir, "roles", "주요_등장인물");
+    const rolesMinorDir = join(storyDir, "roles", "단역_등장인물");
 
     await mkdir(storyDir, { recursive: true });
     await mkdir(runtimeDir, { recursive: true });

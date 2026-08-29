@@ -506,7 +506,7 @@ describe("PipelineRunner", () => {
       const runtimeDir = await stat(join(storyDir, "runtime"));
 
       expect(authorIntent).toContain("mentor conflict");
-      expect(currentFocus).toContain("当前聚焦");
+      expect(currentFocus).toContain("현재 집중 사항");
       expect(runtimeDir.isDirectory()).toBe(true);
     } finally {
       await rm(root, { recursive: true, force: true });
@@ -553,8 +553,8 @@ describe("PipelineRunner", () => {
     try {
       await runner.initBook(book, {
         externalContext: "世界观重点：近未来港口城，账本与旧案牵出多方势力。",
-        authorIntent: "# 作者意图\n\n写成冷硬、克制、利益驱动的商战悬疑。\n",
-        currentFocus: "# 当前聚焦\n\n先把旧账线和港口势力网立住。\n",
+        authorIntent: "# 작가 의도\n\n写成冷硬、克制、利益驱动的商战悬疑。\n",
+        currentFocus: "# 현재 집중 사항\n\n先把旧账线和港口势力网立住。\n",
       });
 
       expect(generateFoundationSpy).toHaveBeenCalledWith(
@@ -1306,11 +1306,11 @@ describe("PipelineRunner", () => {
       await runner.initBook(book);
 
       expect(infos).toEqual(expect.arrayContaining([
-        "阶段：保存书籍配置",
-        "阶段：生成基础设定",
-        "阶段：写入基础设定文件",
-        "阶段：初始化控制文档",
-        "阶段：创建初始快照",
+        "Stage: saving book config",
+        "Stage: generating foundation",
+        "Stage: writing foundation files",
+        "Stage: initializing control documents",
+        "Stage: creating initial snapshot",
       ]));
     } finally {
       await rm(root, { recursive: true, force: true });
@@ -1633,14 +1633,14 @@ describe("PipelineRunner", () => {
       await runner.writeNextChapter(bookId, 220);
 
       expect(infos).toEqual(expect.arrayContaining([
-        "阶段：准备章节输入",
-        "阶段：撰写章节草稿",
-        "阶段：审计草稿",
-        "阶段：落盘最终章节",
-        "阶段：生成最终真相文件",
-        "阶段：校验真相文件变更",
-        "阶段：同步记忆索引",
-        "阶段：更新章节索引与快照",
+        "Stage: preparing chapter inputs",
+        "Stage: writing chapter draft",
+        "Stage: auditing draft",
+        "Stage: persisting final chapter",
+        "Stage: rebuilding final truth files",
+        "Stage: validating truth file updates",
+        "Stage: syncing memory indexes",
+        "Stage: updating chapter index and snapshots",
       ]));
     } finally {
       await rm(root, { recursive: true, force: true });
@@ -2100,12 +2100,12 @@ describe("PipelineRunner", () => {
       const chapterMeta = chapterIndex.find((entry) => entry.number === 1);
 
       expect((result as { lengthWarnings?: ReadonlyArray<string> }).lengthWarnings?.[0]).toContain(
-        "未达到篇幅预算",
+        "outside its length budget",
       );
       expect((result as { lengthTelemetry?: { finalCount: number } }).lengthTelemetry?.finalCount).toBe(
         overlongDraft.length,
       );
-      expect(chapterMeta?.lengthWarnings?.[0]).toContain("未达到篇幅预算");
+      expect(chapterMeta?.lengthWarnings?.[0]).toContain("outside its length budget");
       expect(chapterMeta?.lengthTelemetry?.lengthWarning).toBe(true);
     } finally {
       await rm(root, { recursive: true, force: true });
@@ -2927,7 +2927,7 @@ describe("PipelineRunner", () => {
     await mkdir(baselineDir, { recursive: true });
 
     await Promise.all([
-      writeFile(join(storyDir, "current_focus.md"), "# 当前聚焦\n\n## 当前重点\n\n商会路线优先。\n", "utf-8"),
+      writeFile(join(storyDir, "current_focus.md"), "# 현재 집중 사항\n\n## 활성 초점\n\n商会路线优先。\n", "utf-8"),
       writeFile(join(storyDir, "volume_outline.md"), "# 卷纲\n\n## 第1章\n先处理商会路线噪音。\n", "utf-8"),
       writeFile(join(storyDir, "story_bible.md"), "# 世界观设定\n\n- 誓令碎片不可伪造。\n", "utf-8"),
       writeFile(join(storyDir, "current_state.md"), "stable state", "utf-8"),
@@ -3751,11 +3751,11 @@ describe("PipelineRunner", () => {
       });
 
       expect(infos).toEqual(expect.arrayContaining([
-        "步骤 1：从 1 章生成基础设定...",
-        "基础设定已生成。",
-        "步骤 2：从第 1 章开始顺序回放...",
-        "分析章节 1/1：第一章...",
-        "完成。已导入 1 章，共 5자。下一章：2",
+        "Step 1: Generating foundation from 1 chapters...",
+        "Foundation generated.",
+        "Step 2: Sequential replay from chapter 1...",
+        "Analyzing chapter 1/1: 第一章...",
+        "Done. 1 chapters imported, 5자. Next chapter: 2",
       ]));
     } finally {
       await rm(root, { recursive: true, force: true });
@@ -4504,7 +4504,7 @@ describe("PipelineRunner", () => {
     const originalBody = "林越推门进去，先看见柜台后那盏没关的灯。";
 
     await Promise.all([
-      writeFile(join(storyDir, "current_focus.md"), "# 当前聚焦\n\n## 当前重点\n\n把注意力收回师债主线。\n", "utf-8"),
+      writeFile(join(storyDir, "current_focus.md"), "# 현재 집중 사항\n\n## 활성 초점\n\n把注意力收回师债主线。\n", "utf-8"),
       writeFile(join(storyDir, "volume_outline.md"), "# 卷纲\n\n## 第1章\n先处理商会路线噪音。\n", "utf-8"),
       writeFile(join(storyDir, "current_state.md"), createStateCard({
         chapter: 1,
@@ -4598,7 +4598,7 @@ describe("PipelineRunner", () => {
     const originalBody = "林越推门进去，先看见柜台后那盏没关的灯。";
 
     await Promise.all([
-      writeFile(join(storyDir, "current_focus.md"), "# 当前聚焦\n\n## 当前重点\n\n商会路线优先。\n", "utf-8"),
+      writeFile(join(storyDir, "current_focus.md"), "# 현재 집중 사항\n\n## 활성 초점\n\n商会路线优先。\n", "utf-8"),
       writeFile(join(storyDir, "volume_outline.md"), "# 卷纲\n\n## 第1章\n先处理商会路线噪音。\n", "utf-8"),
       writeFile(join(storyDir, "current_state.md"), createStateCard({
         chapter: 1,
