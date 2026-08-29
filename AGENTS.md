@@ -90,7 +90,7 @@ session:
 | Role | Provider / model | Notes |
 |---|---|---|
 | Writer / reviser (creative) | aistudio `gemma-4-31b-it` (OpenAI-compat `/v1beta/openai`) | `modelOverrides` in each project's `inkos.json`, key via `GEMINI_API_KEY` |
-| Architect / auditor / chapter-analyzer (judgement) | local `qwen38nf` @ `192.168.55.42:8083` | key via `INKOS_LLM_API_KEY` |
+| Architect / auditor / chapter-analyzer / **planner** (judgement) | local `qwen38nf` @ `192.168.55.42:8083` | key via `INKOS_LLM_API_KEY` |
 | Studio default (chat + uncovered agents) | openrouter `nvidia/nemotron-3-ultra-550b-a55b:free` | set via Studio UI; openrouter picker list pruned to `:free` only |
 
 ### Gemma4 fallback chain (`core/src/llm/fallback.ts`)
@@ -135,6 +135,29 @@ Notes:
 - Studio pitfall: the write pipeline MUST read `modelOverrides` from
   `inkos.json`, never the chat session's model — see the pitfall note above.
 - localhost/private endpoints skip API-key validation (`llm-endpoint-auth.ts`).
+
+### Manual writer mode: `export-next` (2026-08-30, owner workflow)
+
+Export Next (Dashboard book card / BookDetail) dumps the writer prompts into ONE
+file — `<책제목>_chapter_NNNN_order.md` — without calling the writer LLM and
+without touching story truth files. The planner still runs (its intent/plan is
+part of the context) and is routed to 8083.
+
+- File layout: system prompt at the very top, then the user prompt (goal, scenes,
+  hooks, length 4000-6000자), then a one-line nudge. Paste/upload the whole file
+  to any web LLM as-is — no need to explain PARTs.
+- Output contract: the web LLM must return the three blocks
+  (`=== PRE_WRITE_CHECK ===` / `=== CHAPTER_TITLE ===` / `=== CHAPTER_CONTENT ===`).
+  A fallback parser exists but block structure keeps settlement clean.
+- Bring the draft back to pi → parse-check → settlement/audit/repair/persist
+  continue exactly like a normal write-next.
+- Files land in `books/<id>/exports/chapter-N/` AND are mirrored to
+  `INKOS_EXPORT_COPY_DIR` (= /mnt/datacenter/mnt/datacenter/tmp/novel, the
+  h3family data disk surfaced as \\192.168.55.42\datacenter). Also served as a
+  one-click download: GET `/api/v1/books/:id/export-download?chapter=N`.
+- Do NOT re-export while the owner is writing from the current order file —
+  a re-run reuses the existing intent, but regeneration would change the prompts
+  mid-workflow.
 
 ## 6. Using it (and hermes integration)
 
