@@ -1,11 +1,12 @@
 import { fetchJson, useApi, postApi } from "../hooks/use-api";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Theme } from "../hooks/use-theme";
 import type { TFunction } from "../hooks/use-i18n";
 import type { SSEMessage } from "../hooks/use-sse";
 import { useColors } from "../hooks/use-colors";
 import { deriveBookActivity, shouldRefetchBookView } from "../hooks/use-book-activity";
 import { ConfirmDialog } from "../components/ConfirmDialog";
+import { ChapterTimeline } from "../components/ChapterTimeline";
 import {
   ChevronLeft,
   Zap,
@@ -13,6 +14,7 @@ import {
   CheckCheck,
   BarChart2,
   Download,
+  FileDown,
   Search,
   Wand2,
   Eye,
@@ -26,7 +28,8 @@ import {
   Trash2,
   Save,
   Hand,
-  Settings2
+  Settings2,
+  History
 } from "lucide-react";
 
 interface ChapterMeta {
@@ -121,6 +124,7 @@ export function BookDetail({
       .catch(() => undefined);
   }, [bookId]);
   const [exportRequestPending, setExportRequestPending] = useState(false);
+  const [timelineChapter, setTimelineChapter] = useState<number | null>(null);
   const activity = useMemo(() => deriveBookActivity(sse.messages, bookId), [bookId, sse.messages]);
   // export-next (수동 작가 모드): 결과는 SSE로 온다. 마지막 export:* 이벤트를 찾는다.
   const exportResult = useMemo(() => {
@@ -837,7 +841,16 @@ export function BookDetail({
                     </div>
                   </td>
                   <td className="px-6 py-4 text-right">
-                    <div className="flex gap-1.5 justify-end opacity-0 group-hover:opacity-100 transition-opacity">
+                    <div className="flex gap-1.5 justify-end items-center">
+                      <button
+                        onClick={() => setTimelineChapter(ch.number)}
+                        className="p-2 rounded-lg bg-primary text-primary-foreground hover:brightness-110 transition-all shadow-sm border border-primary"
+                        title="챕터 생성 로그 보기"
+                      >
+                        <History size={14} />
+                      </button>
+                      <div className="flex gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
+
                       {ch.status === "ready-for-review" && (
                         <>
                           <button
@@ -927,6 +940,7 @@ export function BookDetail({
                         <option value="anti-detect">{t("book.antiDetect")}</option>
                       </select>
                     </div>
+                    </div>
                   </td>
                 </tr>
                 );
@@ -957,6 +971,14 @@ export function BookDetail({
         onConfirm={handleDeleteBook}
         onCancel={() => setConfirmDeleteOpen(false)}
       />
+      {timelineChapter !== null && (
+        <ChapterTimeline
+          bookId={bookId}
+          chapterNumber={timelineChapter}
+          open={timelineChapter !== null}
+          onOpenChange={(open) => { if (!open) setTimelineChapter(null); }}
+        />
+      )}
     </div>
   );
 }

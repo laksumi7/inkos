@@ -284,3 +284,12 @@ Classification heuristic used throughout this fork:
   exact English phrases.
 - Chapter-length units: ko/en render `자`; en renders `words`. Don't hardcode units.
 - Commit style follows upstream conventional commits (`feat:`, `fix:`, `docs:` …).
+
+## 10. Studio UI — Dashboard 2×2 & Chapter Timeline (2026-08-30)
+
+- **Dashboard book cards** now use a 2×2 grid: `[export next] [write next]` / `[check detail → nav.toBookSettings] [statistics → nav.toAnalytics]` (`Dashboard.tsx`). `check detail` is `bg-amber-500` (light) to stand out; keep it muted yellow, not bright `400`.
+- **Chapter timeline popup**: `ChapterTimeline.tsx` + `GET /books/:id/chapters/:num/timeline` (`server.ts`). Timeline merges `plan.md / intent.md / trace.json / context.json / run.json + index.json auditIssues/lengthTelemetry/tokenUsage + versions`. Shown via `History` button in `ChapterReader` top bar (`타임라인`) and as a persistent blue History button in `BookDetail`'s chapter table (always visible, not hover-only). Dialog uses `ui/dialog` (Base UI).
+- **Font**: `Nanum Gothic` from `/mnt/nvme/tmp/nanum-gothic.zip` copied to `public/fonts/` + `public/fonts.css` (`@font-face` 400/300/700/800) and linked in `index.html`. `index.css` `--font-serif/sans` now prioritize `Nanum Gothic`. Extra `<style>` in `index.html` forces `body/h1..h4` to Nanum Gothic. `public/fonts/*` is served via `server.ts` static handlers for `/fonts/*` and `/fonts.css` (previously only `/assets/*` was served, so `/fonts.css` fell through to SPA fallback).
+- **First-letter**: removed `first-letter:text-2xl first-letter:font-bold first-letter:text-primary/40` from `ChapterReader.tsx` paragraphs — now plain `font-serif text-lg`.
+- **Stale session cleanup**: deleted `workspace/.inkos/sessions/1788002580117-puhay8.jsonl` (`book-mt8kzs65`) that caused `GET /books/book-mt8kzs65 404` and blank `ProjectSettings`. `StateManager` now writes `chapters/*.model.json` per chapter (`writer.ts`) for timeline's model signature.
+- **Build**: `public/fonts/*` and `public/fonts.css` are copied to `dist/` on `vite build`; `index.html`'s new link ensures cache-bust via hashed `index-*.js` (`CqWIlrk0.js` → `CdTXWe52.js` → `CqWIlrk0.js` etc.). Hard refresh required after deploy.

@@ -161,30 +161,55 @@ ${chapterContent}`;
   }
 
   private parseResult(content: string): ValidationResult {
-    const trimmed = content.trim();
-    if (!trimmed) {
+    // Robust pre-processing: strip <think> blocks, code fences, and BOM
+    let normalized = content.trim().replace(/^\uFEFF/, "");
+    // Remove <think>...</think> blocks (Qwen reasoning) if present
+    normalized = normalized.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
+    // Remove markdown code fences
+    normalized = normalized.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+    if (!normalized) {
       throw new Error("LLM returned empty response");
     }
 
-    const jsonResult = this.tryParseJsonResult(trimmed);
+    const jsonResult = this.tryParseJsonResult(normalized);
     if (jsonResult) {
       return jsonResult;
     }
 
-    const lines = trimmed.split("\n").map((line) => line.trim()).filter(Boolean);
+    const lines = normalized.split("\n").map((line) => line.trim()).filter(Boolean);
     if (lines.length === 0) {
       throw new Error("LLM returned empty response");
     }
 
-    const verdictLine = lines[0]!;
-    if (!/^(PASS|REPAIR|FAIL)$/i.test(verdictLine)) {
+    // Find first line that is exactly PASS/REPAIR/FAIL, allowing for common prefixes like "Verdict: PASS" or "**PASS**"
+    let verdictLine: string | undefined;
+    let verdictIndex = -1;
+    for (let i = 0; i < Math.min(lines.length, 5); i++) {
+      const cand = lines[i]!.replace(/^\W+/, "").replace(/\W+$/, "").replace(/^verdict\s*:\s*/i, "").replace(/^\*\*|\*\*$/g, "").trim();
+      if (/^(PASS|REPAIR|FAIL)$/i.test(cand)) {
+        verdictLine = cand;
+        verdictIndex = i;
+        break;
+      }
+    }
+    if (!verdictLine) {
+      // Fallback: search entire content for standalone verdict
+      const m = normalized.match(/\b(PASS|REPAIR|FAIL)\b/i);
+      if (m) {
+        verdictLine = m[1]!.toUpperCase();
+        verdictIndex = lines.findIndex((l) => new RegExp(`\\b${verdictLine}\\b`, "i").test(l));
+      }
+    }
+    if (!verdictLine) {
+      // Log raw for debugging and throw
+      this.log?.warn(`State validator raw response (first 500 chars): ${normalized.slice(0, 500)}`);
       throw new Error("State validator returned invalid response");
     }
     const passed = /^PASS$/i.test(verdictLine);
     const repairRequired = /^REPAIR$/i.test(verdictLine);
 
     const warnings: ValidationWarning[] = [];
-    for (let i = 1; i < lines.length; i++) {
+    for (let i = verdictIndex + 1; i < lines.length; i++) {
       const line = lines[i]!;
       if (/^(PASS|REPAIR|FAIL)$/i.test(line)) continue;
 

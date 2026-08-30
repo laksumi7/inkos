@@ -285,50 +285,59 @@ export function Dashboard({ nav, sse, theme, t }: { nav: Nav; sse: { messages: R
                   </div>
                 </div>
 
-                <div className="flex items-center gap-3 shrink-0 ml-6">
-                  <button
-                    title="수동 작가 모드 — 작가 프롬프트/컨텍스트를 exports/chapter-N/ 로 내보냅니다 (집필 LLM 호출 없음)"
-                    onClick={async () => {
-                      try { await postApi(`/books/${book.id}/export-next`); alert("내보내기 시작 — 완료되면 exports/chapter-N/ 폴더에 생성됩니다."); }
-                      catch (e) { alert(e instanceof Error ? e.message : "Export failed"); }
-                    }}
-                    disabled={isWriting}
-                    className="flex items-center gap-2 px-4 py-3 rounded-xl text-sm font-semibold border border-primary/30 text-primary hover:bg-primary/10 transition-all disabled:opacity-50"
-                  >
-                    <FileDown size={16} />
-                    Export
-                  </button>
-                  <button
-                    onClick={async () => {
-                      try { await postApi(`/books/${book.id}/write-next`); }
-                      catch (e) { alert(e instanceof Error ? e.message : "Write failed"); }
-                    }}
-                    disabled={isWriting}
-                    className={`flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-bold transition-all shadow-sm ${
-                      isWriting
-                        ? "bg-primary/20 text-primary cursor-wait animate-pulse"
-                        : "bg-secondary text-foreground hover:bg-primary hover:text-primary-foreground hover:shadow-lg hover:shadow-primary/20 hover:scale-105 active:scale-95"
-                    }`}
-                  >
-                    {isWriting ? (
-                      <>
-                        <div className="w-4 h-4 border-2 border-primary/20 border-t-primary rounded-full animate-spin" />
-                        {t("dash.writing")}
-                      </>
-                    ) : (
-                      <>
-                        <Zap size={16} />
-                        {t("dash.writeNext")}
-                      </>
-                    )}
-                  </button>
-                  <button
-                    onClick={() => nav.toAnalytics(book.id)}
-                    className="p-3 rounded-xl bg-secondary text-muted-foreground hover:text-primary hover:bg-primary/10 hover:border-primary/30 hover:shadow-md hover:scale-105 active:scale-95 transition-all border border-border/50 shadow-sm"
-                    title={t("dash.stats")}
-                  >
-                    <BarChart2 size={18} />
-                  </button>
+                <div className="flex items-start gap-3 shrink-0 ml-6">
+                  <div className="grid grid-cols-2 gap-2 w-[300px]">
+                    <button
+                      title="수동 작가 모드 — 작가 프롬프트/컨텍스트를 exports/chapter-N/ 로 내보냅니다 (집필 LLM 호출 없음)"
+                      onClick={async () => {
+                        try { await postApi(`/books/${book.id}/export-next`); alert("내보내기 시작 — 완료되면 exports/chapter-N/ 폴더에 생성됩니다."); }
+                        catch (e) { alert(e instanceof Error ? e.message : "Export failed"); }
+                      }}
+                      disabled={isWriting}
+                      className="flex items-center justify-center gap-2 px-3 py-3 rounded-xl text-sm font-bold border border-primary/30 text-primary hover:bg-primary/10 transition-all disabled:opacity-50 bg-card"
+                    >
+                      <FileDown size={14} />
+                      export next
+                    </button>
+                    <button
+                      onClick={async () => {
+                        try { await postApi(`/books/${book.id}/write-next`); }
+                        catch (e) { alert(e instanceof Error ? e.message : "Write failed"); }
+                      }}
+                      disabled={isWriting}
+                      className={`flex items-center justify-center gap-2 px-3 py-3 rounded-xl text-sm font-bold transition-all shadow-sm ${
+                        isWriting
+                          ? "bg-primary/20 text-primary cursor-wait animate-pulse"
+                          : "bg-primary text-primary-foreground hover:brightness-110 shadow-md"
+                      }`}
+                    >
+                      {isWriting ? (
+                        <>
+                          <div className="w-4 h-4 border-2 border-primary-foreground/20 border-t-primary-foreground rounded-full animate-spin" />
+                          {t("dash.writing")}
+                        </>
+                      ) : (
+                        <>
+                          <Zap size={14} />
+                          write next
+                        </>
+                      )}
+                    </button>
+                    <button
+                      onClick={() => nav.toBookSettings(book.id)}
+                      className="flex items-center justify-center gap-2 px-3 py-3 rounded-xl text-sm font-bold bg-amber-500 text-white hover:bg-amber-600 transition-all border border-amber-600/30 shadow-sm dark:bg-amber-600/30 dark:text-amber-100 dark:border-amber-600/30 dark:hover:bg-amber-600/40"
+                    >
+                      <Settings size={14} />
+                      check detail
+                    </button>
+                    <button
+                      onClick={() => nav.toAnalytics(book.id)}
+                      className="flex items-center justify-center gap-2 px-3 py-3 rounded-xl text-sm font-bold bg-secondary text-foreground hover:bg-secondary/80 transition-all border border-border/50"
+                    >
+                      <BarChart2 size={14} />
+                      statistics
+                    </button>
+                  </div>
                   <BookMenu
                     bookId={book.id}
                     bookTitle={book.title}

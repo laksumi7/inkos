@@ -4,6 +4,7 @@ import type { Theme } from "../hooks/use-theme";
 import type { TFunction } from "../hooks/use-i18n";
 import { useColors } from "../hooks/use-colors";
 import { ChapterWorkspacePanel } from "../components/ChapterWorkspacePanel";
+import { ChapterTimeline } from "../components/ChapterTimeline";
 import {
   ChevronLeft,
   Check,
@@ -19,6 +20,7 @@ import {
   Pencil,
   Save,
   Eye,
+  History,
 } from "lucide-react";
 
 interface ChapterData {
@@ -47,6 +49,7 @@ export function ChapterReader({ bookId, chapterNumber, nav, theme, t }: {
   const [editContent, setEditContent] = useState("");
   const [saving, setSaving] = useState(false);
   const [workspaceRevision, setWorkspaceRevision] = useState(0);
+  const [timelineOpen, setTimelineOpen] = useState(false);
 
   const handleStartEdit = () => {
     if (!data) return;
@@ -141,13 +144,22 @@ export function ChapterReader({ bookId, chapterNumber, nav, theme, t }: {
           </span>
         </nav>
 
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-wrap">
           <button
             onClick={() => nav.toBook(bookId)}
             className="flex items-center gap-2 px-4 py-2 text-xs font-bold bg-secondary text-muted-foreground rounded-xl hover:text-foreground hover:bg-secondary/80 transition-all border border-border/50"
           >
             <List size={14} />
             {t("reader.backToList")}
+          </button>
+
+          <button
+            onClick={() => setTimelineOpen(true)}
+            className="flex items-center gap-2 px-4 py-2 text-xs font-bold bg-primary text-primary-foreground rounded-xl hover:brightness-110 transition-all shadow-md border border-primary"
+            title="이 챕터가 만들어진 과정 보기"
+            data-testid="chapter-log-button"
+          >
+            <History size={14} /> 타임라인
           </button>
 
           {/* Edit / Preview toggle */}
@@ -220,10 +232,17 @@ export function ChapterReader({ bookId, chapterNumber, nav, theme, t }: {
           <h1 className="text-4xl md:text-5xl font-serif font-medium italic text-foreground tracking-tight leading-tight">
             {title}
           </h1>
-          <div className="mt-8 flex items-center justify-center gap-4 text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground/60">
+          <div className="mt-8 flex items-center justify-center gap-3 text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground/60">
             <span>{t("reader.manuscriptPage")}</span>
             <span className="text-border">·</span>
             <span>{chapterNumber.toString().padStart(2, '0')}</span>
+            <button
+              onClick={() => setTimelineOpen(true)}
+              className="ml-1 inline-flex items-center gap-1 rounded-full border border-primary/20 bg-primary/5 px-2 py-1 text-[10px] font-bold tracking-normal normal-case text-primary hover:bg-primary/10 transition-colors"
+              aria-label="챕터 로그 보기"
+            >
+              <History size={12} /> 로그
+            </button>
           </div>
         </header>
 
@@ -237,7 +256,7 @@ export function ChapterReader({ bookId, chapterNumber, nav, theme, t }: {
         ) : (
           <article className="prose prose-zinc dark:prose-invert max-w-none">
             {paragraphs.map((para, i) => (
-              <p key={i} className="font-serif text-lg md:text-xl leading-[1.8] text-foreground/90 mb-8 first-letter:text-2xl first-letter:font-bold first-letter:text-primary/40">
+              <p key={i} className="font-serif text-lg md:text-xl leading-[1.8] text-foreground/90 mb-8">
                 {para}
               </p>
             ))}
@@ -258,6 +277,13 @@ export function ChapterReader({ bookId, chapterNumber, nav, theme, t }: {
           <p className="text-[10px] uppercase tracking-widest text-muted-foreground/40 font-bold">{t("reader.endOfChapter")}</p>
         </footer>
       </div>
+
+      <ChapterTimeline
+        bookId={bookId}
+        chapterNumber={chapterNumber}
+        open={timelineOpen}
+        onOpenChange={setTimelineOpen}
+      />
 
       {/* Footer Navigation */}
       <div className="flex justify-between items-center py-8">

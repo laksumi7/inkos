@@ -697,6 +697,7 @@ export class WriterAgent extends BaseAgent {
 
     const writes: AtomicFileWrite[] = [
       { relativePath: join("chapters", filename), content: chapterContent },
+      { relativePath: join("chapters", `${paddedNum}_${this.sanitizeFilename(output.title)}.model.json`), content: JSON.stringify({ writerModel: this.ctx.model, writerProvider: this.ctx.client.provider, writerService: this.ctx.client.service, timestamp: new Date().toISOString(), baseUrl: (this.ctx.client as any)._piModel?.baseUrl ?? "" }, null, 2) },
       {
         relativePath: join("story", "current_state.md"),
         content: runtimeStateArtifacts?.currentStateMarkdown ?? output.updatedState,

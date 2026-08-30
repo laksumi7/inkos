@@ -3146,6 +3146,197 @@ export function createStudioServer(initialConfig: ProjectConfig, root: string, o
     }
   });
 
+  // --- Chapter Timeline (action-oriented log for ChapterReader popup) ---
+
+  app.get("/api/v1/books/:id/chapters/:num/timeline", async (c) => {
+    const id = c.req.param("id");
+    const num = parseInt(c.req.param("num"), 10);
+    if (!Number.isInteger(num) || num < 1) {
+      return c.json({ error: "Invalid chapter number" }, 400);
+    }
+    try {
+      const bookDir = state.bookDir(id);
+      const padded = String(num).padStart(4, "0");
+      const index = await state.loadChapterIndex(id).catch(() => [] as ReturnType<typeof state.loadChapterIndex> extends Promise<infer T> ? T : never);
+      const meta = (index as ReadonlyArray<{ number: number; title: string; status: string; wordCount: number; createdAt: string; updatedAt: string; auditIssues: string[]; lengthWarnings: string[]; lengthTelemetry?: unknown; tokenUsage?: unknown }>).find((m) => m.number === num) ?? null;
+      const [versions, plan, planStat, intent, trace, _traceStat, context, run] = await Promise.all([
+        listChapterVersions(bookDir, num).catch(() => [] as Awaited<ReturnType<typeof listChapterVersions>>),
+        readChapterPlanDocument(bookDir, num).catch(() => null as string | null),
+        stat(join(bookDir, "story", "runtime", `chapter-${padded}.plan.md`)).catch(() => null),
+        readFile(join(bookDir, "story", "runtime", `chapter-${padded}.intent.md`), "utf-8").catch(() => null as string | null),
+        readFile(join(bookDir, "story", "runtime", `chapter-${padded}.trace.json`), "utf-8").catch(() => null as string | null),
+        stat(join(bookDir, "story", "runtime", `chapter-${padded}.trace.json`)).catch(() => null),
+        readFile(join(bookDir, "story", "runtime", `chapter-${padded}.context.json`), "utf-8").catch(() => null as string | null),
+        readFile(join(bookDir, "story", "runtime", `chapter-${padded}.run.json`), "utf-8").catch(() => null as string | null),
+      ]);
+      let modelInfo: Record<string, unknown> | null = null;
+      try {
+        const files = await readdir(join(bookDir, "chapters")).catch(() => [] as string[]);
+        const modelFile = files.find((f) => f.startsWith(`${padded}_`) && f.endsWith(".model.json"));
+        if (modelFile) {
+          const raw = await readFile(join(bookDir, "chapters", modelFile), "utf-8");
+          modelInfo = JSON.parse(raw) as Record<string, unknown>;
+        }
+      } catch { /* ignore */ }
+      let traceParsed: Record<string, unknown> | null = null;
+      try { traceParsed = trace ? JSON.parse(trace) as Record<string, unknown> : null; } catch { /* ignore */ }
+      let contextParsed: Record<string, unknown> | null = null;
+      try { contextParsed = context ? JSON.parse(context) as Record<string, unknown> : null; } catch { /* ignore */ }
+      let runParsed: Record<string, unknown> | null = null;
+      try { runParsed = run ? JSON.parse(run) as Record<string, unknown> : null; } catch { /* ignore */ }
+
+      const timeline: Array<Record<string, unknown>> = [];
+
+      if (plan) {
+        // Extract a more useful one-liner: try Chapter goal, otherwise first non-header line
+        const goalMatch = plan.match(/##\s*Chapter goal\s*\n([^\n]+)/i) ?? plan.match(/##\s*본장목표\s*\n([^\n]+)/i);
+        const firstUseful = goalMatch?.[1]?.trim().slice(0, 100) ?? plan.split("\n").find((l) => l.trim() && !l.trim().startsWith("#") && !l.trim().startsWith("<!"))?.trim().slice(0, 100) ?? "기획서 생성됨";
+        // Force plan timestamp to be <= draft timestamp so logical order stays plan -> draft even if file mtime is skewed
+        const planTime = (planStat as { mtime?: Date } | null)?.mtime?.toISOString() ?? null;
+        const draftTime = meta?.createdAt ?? null;
+        const planTimestamp = planTime && draftTime && new Date(planTime) > new Date(draftTime)
+          ? new Date(new Date(draftTime).getTime() - 1000).toISOString()
+          : planTime ?? draftTime ?? new Date().toISOString();
+        timeline.push({
+          id: `plan-${num}`,
+          type: "plan",
+          label: "기획 완료",
+          status: "completed",
+          timestamp: planTimestamp,
+          summary: firstUseful,
+          details: {
+            plan: plan.slice(0, 8000),
+            intent: intent ? intent.slice(0, 4000) : null,
+            traceKeys: traceParsed ? Object.keys(traceParsed).slice(0, 20) : null,
+          },
+        });
+      }
+
+      if (meta) {
+        const tel = meta.lengthTelemetry as { writerCount?: number; postReviseCount?: number; repairApplied?: boolean } | undefined;
+        const writerCount = tel?.writerCount ?? null;
+        const finalCount = meta.wordCount;
+        const rawWriterModel = (modelInfo?.["writerModel"] as string | undefined);
+        const runModel = (runParsed?.["model"] as string | undefined);
+        // auto:writer is the routing key, show the resolved upstream model as well
+        const modelLabel = rawWriterModel && rawWriterModel.startsWith("auto:")
+          ? (runModel ? `${rawWriterModel} → ${runModel}` : rawWriterModel)
+          : (rawWriterModel ?? runModel ?? "writer");
+        const ctxSelected = (contextParsed as { selectedContext?: Array<{ source?: string }>; selectedSources?: unknown } | null);
+        const selectedList = ctxSelected?.selectedContext
+          ? ctxSelected.selectedContext.map((e) => e.source).filter(Boolean) as string[]
+          : (ctxSelected?.selectedSources as string[] | undefined) ?? null;
+        timeline.push({
+          id: `draft-${num}`,
+          type: "draft",
+          label: "초안 작성",
+          status: meta.status === "audit-failed" || meta.status === "state-degraded" ? "failed" : "completed",
+          timestamp: meta.createdAt,
+          summary: `${finalCount.toLocaleString()}자${writerCount ? ` · 초안 ${writerCount.toLocaleString()}자` : ""} · ${modelLabel}`.trim(),
+          details: {
+            model: modelInfo ?? runModel ?? null,
+            provider: modelInfo?.["writerProvider"] ?? null,
+            service: modelInfo?.["writerService"] ?? null,
+            writerCount,
+            finalCount,
+            lengthTelemetry: meta.lengthTelemetry,
+            tokenUsage: meta.tokenUsage,
+            run: runParsed,
+            context: contextParsed ? {
+              selectedSources: selectedList,
+              tokenBudget: (contextParsed as { tokenBudget?: unknown }).tokenBudget,
+              retrieval: (contextParsed as { retrieval?: unknown }).retrieval,
+            } : null,
+          },
+        });
+      }
+
+      if (meta) {
+        const passed = meta.status !== "audit-failed" && meta.status !== "state-degraded";
+        const issues = meta.auditIssues ?? [];
+        // rough audit timestamp: use updatedAt
+        timeline.push({
+          id: `audit-${num}`,
+          type: "audit",
+          label: "심사(Audit)",
+          status: passed ? (issues.length === 0 ? "completed" : "warning") : "failed",
+          timestamp: meta.updatedAt,
+          summary: passed ? (issues.length ? `통과 · ${issues.length}개 참고 이슈` : "통과") : `미통과 · ${issues.length}개 이슈`,
+          details: {
+            passed,
+            overallStatus: meta.status,
+            issues: issues.map((s: string) => {
+              const m = s.match(/^\[(\w+)\]\s*(.*)/s);
+              return { severity: m?.[1] ?? "info", description: m?.[2] ?? s, raw: s };
+            }),
+            lengthWarnings: meta.lengthWarnings,
+          },
+        });
+      }
+
+      const repairApplied = (meta?.lengthTelemetry as { repairApplied?: boolean } | undefined)?.repairApplied;
+      if (repairApplied && meta) {
+        timeline.push({
+          id: `revise-${num}`,
+          type: "revise",
+          label: "자동 수정",
+          status: "completed",
+          timestamp: meta.updatedAt,
+          summary: `자동 리페어 적용 · 최종 ${(meta.lengthTelemetry as { postReviseCount?: number })?.postReviseCount ?? meta.wordCount}자`,
+          details: { lengthTelemetry: meta.lengthTelemetry },
+        });
+      }
+
+      if (meta) {
+        timeline.push({
+          id: `persist-${num}`,
+          type: "persist",
+          label: "저장 완료",
+          status: "completed",
+          timestamp: meta.updatedAt,
+          summary: `${meta.title} · ${meta.wordCount.toLocaleString()}자 · ${meta.status}`,
+          details: { title: meta.title, status: meta.status, wordCount: meta.wordCount },
+        });
+      }
+
+      const sortedVersions = [...(versions as unknown as Array<{ id: string; source: string; createdAt: string; characterCount: number }>)].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+      const skipFirstAgent = sortedVersions.length > 0 && sortedVersions[0]?.source === "agent" && Boolean(meta);
+      sortedVersions.forEach((v, i) => {
+        if (skipFirstAgent && i === 0) return;
+        const labelMap: Record<string, string> = {
+          manual: "수동 편집",
+          revision: "리비전",
+          regeneration: "재생성",
+          restore: "복원",
+          agent: "에이전트 생성",
+        };
+        timeline.push({
+          id: `version-${v.id}`,
+          type: "version",
+          label: labelMap[v.source] ?? v.source,
+          status: "info",
+          timestamp: v.createdAt,
+          summary: `${v.characterCount.toLocaleString()}자 · ${v.source}`,
+          details: { versionId: v.id, source: v.source, characterCount: v.characterCount },
+        });
+      });
+
+      // Keep logical pipeline order (plan -> draft -> audit -> revise -> persist -> versions)
+      // instead of pure timestamp sort which inverts plan/draft when file mtimes are skewed.
+      const orderWeight: Record<string, number> = { plan: 0, draft: 1, audit: 2, revise: 3, persist: 4, version: 5 };
+      timeline.sort((a, b) => {
+        const wa = orderWeight[a["type"] as string] ?? 99;
+        const wb = orderWeight[b["type"] as string] ?? 99;
+        if (wa !== wb) return wa - wb;
+        return new Date(a["timestamp"] as string).getTime() - new Date(b["timestamp"] as string).getTime();
+      });
+
+      return c.json({ chapterNumber: num, timeline });
+    } catch (e) {
+      return c.json({ error: e instanceof Error ? e.message : String(e) }, 500);
+    }
+  });
+
   // --- Truth files ---
 
   // Flat-file whitelist — the pre-Phase-5 story root files plus dev's legacy
@@ -6692,6 +6883,38 @@ export async function startStudioServer(
         };
         return new Response(content, {
           headers: { "Content-Type": contentTypes[ext] ?? "application/octet-stream" },
+        });
+      } catch {
+        return c.notFound();
+      }
+    });
+
+    // Serve fonts and fonts.css from public/
+    app.get("/fonts/*", async (c) => {
+      const filePath = joinPath(options.staticDir!, c.req.path);
+      try {
+        const content = await readFileFs(filePath);
+        const ext = filePath.split(".").pop() ?? "";
+        const contentTypes: Record<string, string> = {
+          css: "text/css",
+          ttf: "font/ttf",
+          otf: "font/otf",
+          woff: "font/woff",
+          woff2: "font/woff2",
+        };
+        return new Response(content, {
+          headers: { "Content-Type": contentTypes[ext] ?? "application/octet-stream" },
+        });
+      } catch {
+        return c.notFound();
+      }
+    });
+    app.get("/fonts.css", async (c) => {
+      const filePath = joinPath(options.staticDir!, "fonts.css");
+      try {
+        const content = await readFileFs(filePath);
+        return new Response(content, {
+          headers: { "Content-Type": "text/css" },
         });
       } catch {
         return c.notFound();
