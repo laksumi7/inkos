@@ -21,6 +21,7 @@ import {
   serializeSkillFolder,
   type StudioSkill,
 } from "./skill-ui-state";
+import { useServiceStore } from "../store/service";
 import {
   groupPromptPacksForDisplay,
   type PromptPacksResponse,
@@ -102,6 +103,40 @@ export function ProjectSettings({ nav, theme, t }: { nav: Nav; theme: Theme; t: 
   const { data: promptPacksData, refetch: refetchPromptPacks } = useApi<PromptPacksResponse>("/prompt-packs");
   const [defaultService, setDefaultService] = useState("");
   const [defaultModel, setDefaultModel] = useState("");
+  const [modelScope, setModelScope] = useState<string>("default");
+  const services = useServiceStore((s) => s.services);
+  const modelsByService = useServiceStore((s) => s.modelsByService);
+  const fetchServices = useServiceStore((s) => s.fetchServices);
+  const fetchBankModels = useServiceStore((s) => s.fetchBankModels);
+  const fetchCustomModels = useServiceStore((s) => s.fetchCustomModels);
+  const { data: projectMeta } = useApi<{ name?: string }>("/project");
+  const projectName = projectMeta?.name ?? "project";
+  const { data: servicesConfig } = useApi<{ services: Array<{ service: string; name?: string; baseUrl?: string; models?: string[] }> }>("/services/config");
+  const { data: booksData } = useApi<{ books: Array<{ id: string; title: string }> }>("/books");
+  const books = booksData?.books ?? [];
+  const selectedBook = books.find((b) => b.id === modelScope) ?? null;
+  const [bookOverrideRows, setBookOverrideRows] = useState<OverrideRow[]>([]);
+  const [bookOverridesRaw, setBookOverridesRaw] = useState<Record<string, unknown>>({});
+
+  const WORKER_DEFS = [
+    { id: "writer", label: "Writer", desc: "본문 집필", group: "창작" },
+    { id: "reviser", label: "Reviser", desc: "교정·리라이팅", group: "창작" },
+    { id: "architect", label: "Architect", desc: "세계관·캐릭터·볼륨 설계", group: "기획" },
+    { id: "planner", label: "Planner", desc: "챕터 의도·플랜", group: "기획" },
+    { id: "auditor", label: "Auditor", desc: "연속성·품질 검수", group: "검수" },
+    { id: "chapter-analyzer", label: "Analyzer", desc: "챕터 분석·지표", group: "검수" },
+  ] as const;
+  const buildGrouped = () => {
+    const connected = services.filter((s) => s.connected);
+    return connected.map((s) => {
+      let models = modelsByService[s.service] ?? [];
+      if (models.length === 0 && s.service.startsWith("custom")) {
+        const cfg = servicesConfig?.services?.find((c) => `custom:${c.name}` === s.service);
+        if (cfg?.models?.length) models = cfg.models.map((id) => ({ id, name: id } as any));
+      }
+      return { service: s.service, label: s.label, models };
+    }).filter((g) => g.models.length > 0);
+  };
   const [researchSearch, setResearchSearch] = useState<ResearchSearchDraft>({ ...DEFAULT_RESEARCH_SEARCH });
   const [overrideRows, setOverrideRows] = useState<OverrideRow[]>([]);
   const [notifyChannels, setNotifyChannels] = useState<NotifyChannelDraft[]>([]);
@@ -121,11 +156,24 @@ export function ProjectSettings({ nav, theme, t }: { nav: Nav; theme: Theme; t: 
 
   useEffect(() => {
     if (!overridesData) return;
-    setOverrideRows(Object.entries(overridesData.overrides ?? {}).map(([agent, val]) => {
-      if (typeof val === "string") return { agent, model: val };
+    const raw = overridesData.overrides ?? {};
+    const rows = WORKER_DEFS.map((w) => {
+      const val = raw[w.id];
+      if (val === undefined || val === null) return { agent: w.id, model: "", rest: {} };
+      if (typeof val === "string") return { agent: w.id, model: val, rest: {} };
       const { model, ...rest } = (val ?? {}) as { model?: string };
-      return { agent, model: model ?? "", rest };
-    }));
+      return { agent: w.id, model: model ?? "", rest };
+    });
+    // keep any extra agents not in WORKER_DEFS (e.g. radar) at end
+    for (const [agent, val] of Object.entries(raw)) {
+      if (WORKER_DEFS.some((w) => w.id === agent)) continue;
+      if (typeof val === "string") rows.push({ agent, model: val });
+      else {
+        const { model, ...rest } = (val ?? {}) as { model?: string };
+        rows.push({ agent, model: model ?? "", rest });
+      }
+    }
+    setOverrideRows(rows);
   }, [overridesData]);
 
   useEffect(() => {
@@ -133,6 +181,41 @@ export function ProjectSettings({ nav, theme, t }: { nav: Nav; theme: Theme; t: 
     setDefaultService(defaultModelData.service ?? "");
     setDefaultModel(defaultModelData.defaultModel ?? "");
   }, [defaultModelData]);
+
+  // Load per-book overrides when a book is selected
+  useEffect(() => {
+    if (modelScope === "default" || !books.some((b) => b.id === modelScope)) return;
+    let cancelled = false;
+    void fetchJson<{ overrides: Record<string, unknown> }>(`/books/${encodeURIComponent(modelScope)}/model-overrides`)
+      .then((data) => {
+        if (cancelled) return;
+        const raw = data.overrides ?? {};
+        setBookOverridesRaw(raw);
+        const rows = WORKER_DEFS.map((w) => {
+          const val = raw[w.id];
+          if (val === undefined || val === null) return { agent: w.id, model: "", rest: {} };
+          if (typeof val === "string") return { agent: w.id, model: val, rest: {} };
+          const { model, ...rest } = (val ?? {}) as { model?: string };
+          return { agent: w.id, model: model ?? "", rest };
+        });
+        for (const [agent, val] of Object.entries(raw)) {
+          if (WORKER_DEFS.some((w) => w.id === agent)) continue;
+          if (typeof val === "string") rows.push({ agent, model: val });
+          else {
+            const { model, ...rest } = (val ?? {}) as { model?: string };
+            rows.push({ agent, model: model ?? "", rest });
+          }
+        }
+        setBookOverrideRows(rows);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setBookOverrideRows(WORKER_DEFS.map((w) => ({ agent: w.id, model: "", rest: {} })));
+          setBookOverridesRaw({});
+        }
+      });
+    return () => { cancelled = true; };
+  }, [modelScope, books]);
 
   useEffect(() => {
     if (!researchSearchData) return;
@@ -168,6 +251,8 @@ export function ProjectSettings({ nav, theme, t }: { nav: Nav; theme: Theme; t: 
     if (next.id !== selectedPromptId) setSelectedPromptId(next.id);
     setPromptDraft(next.content ?? "");
   }, [promptPacksData, selectedPromptId]);
+
+  useEffect(() => { void fetchServices(); void fetchBankModels(); void fetchCustomModels(); }, [fetchServices, fetchBankModels, fetchCustomModels]);
 
   const runSave = async (key: string, work: () => Promise<void>, success: string) => {
     setSaving(key);
@@ -443,98 +528,276 @@ export function ProjectSettings({ nav, theme, t }: { nav: Nav; theme: Theme; t: 
         </div>
       </SettingsCard>
 
-      {/* Model routing — per-agent model overrides */}
+      {/* Model routing — per-agent model overrides (improved) */}
       <SettingsCard title={t("settings.modelOverrides")} description={t("settings.modelOverridesHint")} icon={<Bot size={18} />}>
-        <div className="rounded-xl border border-border/60 bg-secondary/20 p-3 space-y-2">
-          <div>
-            <div className="text-sm font-semibold">{t("settings.globalDefaultModel")}</div>
-            <p className="mt-1 text-xs text-muted-foreground">{t("settings.globalDefaultModelHint")}</p>
-          </div>
-          <div className="grid gap-2 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)_auto]">
-            <input
-              value={defaultService}
-              onChange={(e) => setDefaultService(e.target.value)}
-              placeholder={t("settings.serviceId")}
-              className={`${fieldClass} font-mono`}
-            />
-            <input
-              value={defaultModel}
-              onChange={(e) => setDefaultModel(e.target.value)}
-              placeholder={t("settings.modelId")}
-              className={`${fieldClass} font-mono`}
-            />
-            <button
-              onClick={() => runSave("default-model", async () => {
-                await putApi("/project/default-model", {
-                  service: defaultService.trim() || undefined,
-                  defaultModel: defaultModel.trim(),
-                });
-                await refetchDefaultModel();
-              }, t("settings.saved"))}
-              disabled={saving === "default-model" || !defaultModel.trim()}
-              className={`rounded-lg px-4 py-2 text-sm font-bold ${c.btnPrimary} disabled:opacity-40`}
-            >
-              {saving === "default-model" ? t("config.saving") : t("config.save")}
-            </button>
-          </div>
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border/60 bg-secondary/20 p-3">
+          <span className="text-xs font-semibold text-muted-foreground">범위</span>
+          <select value={modelScope} onChange={(e) => setModelScope(e.target.value)} className="rounded-lg border border-border bg-background px-3 py-1.5 text-sm font-medium">
+            <option value="default">Default (모든 책 기본) — {projectName}</option>
+            {books.map((b) => (
+              <option key={b.id} value={b.id}>{b.title} ({b.id})</option>
+            ))}
+          </select>
+          <span className="text-xs text-muted-foreground">{modelScope === "default" ? "Chat·미지정 에이전트가 쓰는 기본 모델 — 모든 책이 상속" : `${selectedBook?.title ?? modelScope} 전용 — 비우면 Default 상속`}</span>
         </div>
-        <div className="space-y-2">
-          {overrideRows.length === 0 && (
-            <p className="text-xs text-muted-foreground italic">{t("settings.noOverrides")}</p>
-          )}
-          {overrideRows.map((row, i) => (
-            <div key={i} className="flex items-center gap-2">
-              <input
-                value={row.agent}
-                onChange={(e) => setOverrideRows((prev) => prev.map((r, j) => (j === i ? { ...r, agent: e.target.value } : r)))}
-                placeholder={t("settings.agentName")}
-                className={`${fieldClass} flex-1`}
-              />
-              <span className="text-muted-foreground">→</span>
-              <input
-                value={row.model}
-                onChange={(e) => setOverrideRows((prev) => prev.map((r, j) => (j === i ? { ...r, model: e.target.value } : r)))}
-                placeholder={t("settings.modelId")}
-                className={`${fieldClass} flex-1 font-mono`}
-              />
-              <button
-                onClick={() => setOverrideRows((prev) => prev.filter((_, j) => j !== i))}
-                className="shrink-0 rounded-lg p-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors"
-                aria-label="remove"
-              >
-                <Trash2 size={15} />
-              </button>
+
+        {modelScope === "default" ? (
+          <div className="space-y-4">
+            <div className="rounded-xl border border-border/60 bg-secondary/20 p-3 space-y-3">
+              <div>
+                <div className="text-sm font-semibold">{t("settings.globalDefaultModel")} — 채팅·폴백 공용</div>
+                <p className="mt-1 text-xs text-muted-foreground">{t("settings.globalDefaultModelHint")} · 새 책은 아래 Default 작업자 6명을 상속, 모델 펑크 시 여기로 폴백.</p>
+              </div>
+              {(() => {
+                const grouped = buildGrouped();
+                const currentGroupedValue = (() => {
+                  if (!defaultModel) return "";
+                  for (const g of grouped) if (g.models.some((m) => m.id === defaultModel)) return `${g.service}::${defaultModel}`;
+                  return `custom::${defaultModel}`;
+                })();
+                return (
+                  <div className="flex flex-col gap-2">
+                    <label className="text-xs font-medium text-muted-foreground">채팅 기본 모델</label>
+                    <select value={currentGroupedValue} onChange={(e) => {
+                      const raw = e.target.value;
+                      if (!raw) { setDefaultModel(""); setDefaultService(""); return; }
+                      const [svc, ...rest] = raw.split("::");
+                      const mdl = rest.join("::");
+                      setDefaultService(svc === "custom" ? "" : svc);
+                      setDefaultModel(mdl);
+                    }} className={`${fieldClass} font-mono`}>
+                      <option value="">모델을 선택하세요</option>
+                      {grouped.map((g) => (
+                        <optgroup key={g.service} label={g.label}>
+                          {g.models.map((m) => (
+                            <option key={`${g.service}::${m.id}`} value={`${g.service}::${m.id}`}>{m.id}{m.name && m.name !== m.id ? ` — ${m.name}` : ""}</option>
+                          ))}
+                        </optgroup>
+                      ))}
+                      {currentGroupedValue.startsWith("custom::") && <option value={currentGroupedValue}>{defaultModel} (직접 입력)</option>}
+                    </select>
+                    <div className="grid gap-2 md:grid-cols-[1fr_1.5fr]">
+                      <input value={defaultService} onChange={(e) => setDefaultService(e.target.value)} placeholder={t("settings.serviceId")} className={`${fieldClass} font-mono text-xs`} />
+                      <input value={defaultModel} onChange={(e) => setDefaultModel(e.target.value)} placeholder={t("settings.modelId")} className={`${fieldClass} font-mono text-xs`} />
+                    </div>
+                    <p className="text-[11px] text-muted-foreground">드롭다운으로 고르면 서비스/모델이 자동 채워집니다. 직접 입력도 가능.</p>
+                  </div>
+                );
+              })()}
+              <div className="flex gap-2">
+                <button onClick={() => runSave("default-model", async () => { await putApi("/project/default-model", { service: defaultService.trim() || undefined, defaultModel: defaultModel.trim() }); await refetchDefaultModel(); }, t("settings.saved"))} disabled={saving === "default-model" || !defaultModel.trim()} className={`rounded-lg px-4 py-2 text-sm font-bold ${c.btnPrimary} disabled:opacity-40`}>{saving === "default-model" ? t("config.saving") : t("config.save")}</button>
+                <button onClick={nav.toServices} className={`rounded-lg px-4 py-2 text-sm font-bold ${c.btnSecondary}`}>{t("settings.openModelConfig")}</button>
+              </div>
             </div>
-          ))}
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <button
-            onClick={() => setOverrideRows((prev) => [...prev, { agent: "", model: "" }])}
-            className={`flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium ${c.btnSecondary}`}
-          >
-            <Plus size={14} /> {t("settings.addOverride")}
-          </button>
-          <button
-            onClick={() => runSave("overrides", async () => {
-              const overrides: Record<string, unknown> = {};
-              for (const r of overrideRows) {
-                const agent = r.agent.trim();
-                const model = r.model.trim();
-                if (!agent || !model) continue;
-                overrides[agent] = r.rest && Object.keys(r.rest).length > 0 ? { ...r.rest, model } : model;
-              }
-              await putApi("/project/model-overrides", { overrides });
-              await refetchOverrides();
-            }, t("settings.saved"))}
-            disabled={saving === "overrides"}
-            className={`rounded-lg px-4 py-2 text-sm font-bold ${c.btnPrimary} disabled:opacity-40`}
-          >
-            {saving === "overrides" ? t("config.saving") : t("config.save")}
-          </button>
-          <button onClick={nav.toServices} className={`rounded-lg px-4 py-2 text-sm font-bold ${c.btnSecondary}`}>
-            {t("settings.openModelConfig")}
-          </button>
-        </div>
+            <div className="rounded-xl border border-border/60 bg-secondary/20 p-3 space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="text-sm font-semibold">Default 작업자 6명 — 모든 책 기본값 (새 책·폴백용)</div>
+                <span className="text-xs text-muted-foreground">비우면 채팅 기본으로 폴백</span>
+              </div>
+              <p className="text-xs text-muted-foreground">여기서 정하면 새 책 만들 때 이 6명 세팅이 그대로 들어가고, 책별에서 비운 작업자는 여기로 폴백됩니다.</p>
+              {(() => {
+                const grouped = buildGrouped();
+                const findServiceForModel = (model: string) => { for (const g of grouped) if (g.models.some((m) => m.id === model)) return g.service; return null; };
+                const groupedByGroup: Record<string, typeof WORKER_DEFS[number][]> = { "창작": [], "기획": [], "검수": [] };
+                for (const w of WORKER_DEFS) groupedByGroup[w.group]?.push(w);
+                return Object.entries(groupedByGroup).map(([groupName, workers]) => (
+                  <div key={groupName} className="space-y-2">
+                    <div className="text-xs font-bold uppercase tracking-wide text-muted-foreground">{groupName}</div>
+                    <div className="space-y-2">
+                      {workers.map((w) => {
+                        const row = overrideRows.find((r) => r.agent === w.id);
+                        const model = row?.model ?? "";
+                        const currentVal = model ? (() => { const svc = findServiceForModel(model); return svc ? `${svc}::${model}` : `custom::${model}`; })() : "";
+                        const inherited = !model;
+                        return (
+                          <div key={w.id} className="rounded-xl border border-border/60 bg-secondary/20 p-3 flex flex-col gap-2 md:flex-row md:items-center md:gap-3">
+                            <div className="min-w-[150px] flex-1">
+                              <div className="text-sm font-semibold">{w.label} <span className="font-mono text-xs text-muted-foreground">({w.id})</span></div>
+                              <div className="text-xs text-muted-foreground">{w.desc}</div>
+                              {inherited && defaultModel && <div className="mt-1 text-xs text-muted-foreground">→ 채팅 기본 폴백: <span className="font-mono">{defaultModel}</span></div>}
+                            </div>
+                            <div className="flex-1">
+                              <select value={currentVal} onChange={(e) => {
+                                const raw = e.target.value;
+                                if (!raw) { setOverrideRows((prev) => prev.map((r) => r.agent === w.id ? { ...r, model: "" } : r)); return; }
+                                const [svc, ...rest] = raw.split("::"); const mdl = rest.join("::");
+                                const existing = overrideRows.find((r) => r.agent === w.id)?.rest ?? {};
+                                const baseUrlMap: Record<string, string> = { "custom:Gemma4-8081": "http://192.168.55.42:8081/v1", "custom:Qwen38-8082": "http://192.168.55.42:8082/v1", "custom:Qwen38NF-8083": "http://192.168.55.42:8083/v1", "custom:Freellm-3001": "http://192.168.55.43:3001/v1" };
+                                const apiKeyEnvMap: Record<string, string> = { "custom:Gemma4-8081": "INKOS_LLM_API_KEY", "custom:Qwen38-8082": "INKOS_LLM_API_KEY", "custom:Qwen38NF-8083": "INKOS_LLM_API_KEY", "custom:Freellm-3001": "FREELLM_API_KEY" };
+                                const bankBaseUrlMap: Record<string, string> = { "openrouter": "https://openrouter.ai/api/v1", "kkaiapi": "https://api.kkaiapi.com/v1", "openai": "https://api.openai.com/v1", "anthropic": "https://api.anthropic.com" };
+                                const bankProviderMap: Record<string, string> = { "openrouter": "openai", "kkaiapi": "openai", "openai": "openai", "anthropic": "anthropic" };
+                                let nextRest: Record<string, unknown> = { ...existing };
+                                if (svc.startsWith("custom")) {
+                                  const baseUrl = baseUrlMap[svc] ?? (existing as any)?.baseUrl ?? "";
+                                  nextRest = { ...existing, provider: "custom", ...(baseUrl ? { baseUrl } : {}), apiKeyEnv: (existing as any)?.apiKeyEnv ?? apiKeyEnvMap[svc] ?? "INKOS_LLM_API_KEY" };
+                                  if (mdl.includes("qwen") && !(nextRest as any).thinkingBudget) (nextRest as any).thinkingBudget = 16384;
+                                } else {
+                                  const baseUrl = bankBaseUrlMap[svc] ?? (existing as any)?.baseUrl ?? "";
+                                  const provider = bankProviderMap[svc] ?? "openai";
+                                  nextRest = { ...existing, provider, ...(baseUrl ? { baseUrl } : {}) };
+                                  if (!(mdl.includes("qwen") || mdl.toLowerCase().includes("think"))) delete (nextRest as any).thinkingBudget;
+                                }
+                                setOverrideRows((prev) => { const idx = prev.findIndex((r) => r.agent === w.id); if (idx >= 0) return prev.map((r, j) => j === idx ? { agent: w.id, model: mdl, rest: nextRest } : r); return [...prev, { agent: w.id, model: mdl, rest: nextRest }]; });
+                              }} className={`${fieldClass} font-mono text-sm`}>
+                                <option value="">채팅 기본으로 폴백</option>
+                                {grouped.map((g) => (<optgroup key={g.service} label={g.label}>{g.models.map((m) => (<option key={`${g.service}::${m.id}`} value={`${g.service}::${m.id}`}>{m.id}</option>))}</optgroup>))}
+                                {model && !grouped.some((g) => g.models.some((m) => m.id === model)) && <option value={`custom::${model}`}>{model} (현재값)</option>}
+                              </select>
+                            </div>
+                            <div className="flex gap-1 shrink-0"><button onClick={() => setOverrideRows((prev) => prev.map((r) => r.agent === w.id ? { ...r, model: "" } : r))} className="rounded-lg border border-border bg-background px-2 py-1.5 text-xs text-muted-foreground hover:bg-secondary">폴백</button></div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ));
+              })()}
+              <div className="flex gap-2 pt-2">
+                <button onClick={() => runSave("overrides", async () => { const overrides: Record<string, unknown> = {}; for (const r of overrideRows) { const agent = r.agent.trim(); const model = r.model.trim(); if (!agent || !model) continue; overrides[agent] = r.rest && Object.keys(r.rest).length > 0 ? { ...r.rest, model } : model; } await putApi("/project/model-overrides", { overrides }); await refetchOverrides(); }, t("settings.saved"))} disabled={saving === "overrides"} className={`rounded-lg px-4 py-2 text-sm font-bold ${c.btnPrimary} disabled:opacity-40`}>{saving === "overrides" ? t("config.saving") : "Default 작업자 저장"}</button>
+                <button onClick={nav.toServices} className={`rounded-lg px-4 py-2 text-sm font-bold ${c.btnSecondary}`}>{t("settings.openModelConfig")}</button>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="text-sm font-semibold">작업자별 모델 — {selectedBook?.title ?? modelScope} <span className="font-mono text-xs text-muted-foreground">({modelScope})</span></div>
+              <span className="text-xs text-muted-foreground">비우면 Default 상속</span>
+            </div>
+            {selectedBook === null && <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-700">책을 찾을 수 없습니다. Default를 고르거나 다른 책을 선택하세요.</div>}
+            {(() => {
+              const grouped = buildGrouped();
+              // helper to find service for a model
+              const findServiceForModel = (model: string) => {
+                for (const g of grouped) if (g.models.some((m) => m.id === model)) return g.service;
+                return null;
+              };
+              const groupedByGroup: Record<string, typeof WORKER_DEFS[number][]>= { "창작": [], "기획": [], "검수": [] };
+              for (const w of WORKER_DEFS) groupedByGroup[w.group]?.push(w);
+              return Object.entries(groupedByGroup).map(([groupName, workers]) => (
+                <div key={groupName} className="space-y-2">
+                  <div className="text-xs font-bold uppercase tracking-wide text-muted-foreground">{groupName}</div>
+                  <div className="space-y-2">
+                    {workers.map((w) => {
+                      const row = bookOverrideRows.find((r) => r.agent === w.id);
+                      const model = row?.model ?? "";
+                      const currentVal = model ? (() => { const svc = findServiceForModel(model); return svc ? `${svc}::${model}` : `custom::${model}`; })() : "";
+                      const inherited = !model;
+                      const workspaceInherited = (() => {
+                        const ws = overrideRows.find((r) => r.agent === w.id)?.model;
+                        return ws || defaultModel || "";
+                      })();
+                      return (
+                        <div key={w.id} className="rounded-xl border border-border/60 bg-secondary/20 p-3 flex flex-col gap-2 md:flex-row md:items-center md:gap-3">
+                          <div className="min-w-[150px] flex-1">
+                            <div className="text-sm font-semibold">{w.label} <span className="font-mono text-xs text-muted-foreground">({w.id})</span></div>
+                            <div className="text-xs text-muted-foreground">{w.desc}</div>
+                            {inherited && workspaceInherited && <div className="mt-1 text-xs text-muted-foreground">→ Default 상속: <span className="font-mono">{workspaceInherited}</span></div>}
+                          </div>
+                          <div className="flex-1">
+                            <select value={currentVal} onChange={(e) => {
+                              const raw = e.target.value;
+                              if (!raw) {
+                                setBookOverrideRows((prev) => prev.map((r) => r.agent === w.id ? { ...r, model: "" } : r));
+                                return;
+                              }
+                              const [svc, ...rest] = raw.split("::");
+                              const mdl = rest.join("::");
+                              const existing = bookOverrideRows.find((r) => r.agent === w.id)?.rest ?? {};
+                              const baseUrlMap: Record<string, string> = {
+                                "custom:Gemma4-8081": "http://192.168.55.42:8081/v1",
+                                "custom:Qwen38-8082": "http://192.168.55.42:8082/v1",
+                                "custom:Qwen38NF-8083": "http://192.168.55.42:8083/v1", "custom:Freellm-3001": "http://192.168.55.43:3001/v1",
+                              };
+                              const apiKeyEnvMap: Record<string, string> = {
+                                "custom:Gemma4-8081": "INKOS_LLM_API_KEY",
+                                "custom:Qwen38-8082": "INKOS_LLM_API_KEY",
+                                "custom:Qwen38NF-8083": "INKOS_LLM_API_KEY", "custom:Freellm-3001": "FREELLM_API_KEY",
+                              };
+                              let nextRest: Record<string, unknown> = { ...existing };
+                              const bankBaseUrlMap: Record<string, string> = {
+                                "openrouter": "https://openrouter.ai/api/v1",
+                                "kkaiapi": "https://api.kkaiapi.com/v1",
+                                "openai": "https://api.openai.com/v1",
+                                "anthropic": "https://api.anthropic.com",
+                              };
+                              const bankProviderMap: Record<string, string> = {
+                                "openrouter": "openai",
+                                "kkaiapi": "openai",
+                                "openai": "openai",
+                                "anthropic": "anthropic",
+                              };
+                              if (svc.startsWith("custom")) {
+                                const baseUrl = baseUrlMap[svc] ?? (existing as any)?.baseUrl ?? "";
+                                nextRest = { ...existing, provider: "custom", ...(baseUrl ? { baseUrl } : {}), apiKeyEnv: (existing as any)?.apiKeyEnv ?? apiKeyEnvMap[svc] ?? "INKOS_LLM_API_KEY" };
+                                if (mdl.includes("qwen") && !(nextRest as any).thinkingBudget) (nextRest as any).thinkingBudget = 16384;
+                              } else {
+                                const baseUrl = bankBaseUrlMap[svc] ?? (existing as any)?.baseUrl ?? "";
+                                const provider = bankProviderMap[svc] ?? "openai";
+                                nextRest = { ...existing, provider, ...(baseUrl ? { baseUrl } : {}) };
+                                if (!(mdl.includes("qwen") || mdl.toLowerCase().includes("think"))) delete (nextRest as any).thinkingBudget;
+                                // keep apiKeyEnv if previously set
+                              }
+                              setBookOverrideRows((prev) => {
+                                const idx = prev.findIndex((r) => r.agent === w.id);
+                                if (idx >= 0) return prev.map((r, j) => j === idx ? { agent: w.id, model: mdl, rest: nextRest } : r);
+                                return [...prev, { agent: w.id, model: mdl, rest: nextRest }];
+                              });
+                            }} className={`${fieldClass} font-mono text-sm`}>
+                              <option value="">Default 상속</option>
+                              {grouped.map((g) => (
+                                <optgroup key={g.service} label={g.label}>
+                                  {g.models.map((m) => (
+                                    <option key={`${g.service}::${m.id}`} value={`${g.service}::${m.id}`}>{m.id}</option>
+                                  ))}
+                                </optgroup>
+                              ))}
+                              {model && !grouped.some((g) => g.models.some((m) => m.id === model)) && <option value={`custom::${model}`}>{model} (현재값)</option>}
+                            </select>
+                          </div>
+                          <div className="flex gap-1 shrink-0">
+                            <button onClick={() => setBookOverrideRows((prev) => prev.map((r) => r.agent === w.id ? { ...r, model: "" } : r))} className="rounded-lg border border-border bg-background px-2 py-1.5 text-xs text-muted-foreground hover:bg-secondary" title="Default 상속으로 되돌리기">상속</button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ));
+            })()}
+            <div className="flex flex-wrap gap-2 pt-2">
+              <button onClick={() => runSave(`book-overrides:${modelScope}`, async () => {
+                const overrides: Record<string, unknown> = {};
+                for (const r of bookOverrideRows) {
+                  const agent = r.agent.trim();
+                  const model = r.model.trim();
+                  if (!agent || !model) continue;
+                  overrides[agent] = r.rest && Object.keys(r.rest).length > 0 ? { ...r.rest, model } : model;
+                }
+                await putApi(`/books/${encodeURIComponent(modelScope)}/model-overrides`, { overrides });
+                setBookOverridesRaw(overrides);
+              }, t("settings.saved"))} disabled={saving === `book-overrides:${modelScope}` || !selectedBook} className={`rounded-lg px-4 py-2 text-sm font-bold ${c.btnPrimary} disabled:opacity-40`}>{saving === `book-overrides:${modelScope}` ? t("config.saving") : `${selectedBook?.title ?? modelScope} 저장`}</button>
+              <button onClick={nav.toServices} className={`rounded-lg px-4 py-2 text-sm font-bold ${c.btnSecondary}`}>{t("settings.openModelConfig")}</button>
+            </div>
+            <details className="rounded-xl border border-border/50 bg-secondary/10 p-3">
+              <summary className="cursor-pointer text-sm font-semibold text-muted-foreground">고급 — 직접 입력 / 추가 작업자 ({selectedBook?.title ?? modelScope})</summary>
+              <div className="mt-3 space-y-2">
+                {bookOverrideRows.filter((r) => !WORKER_DEFS.some((w) => w.id === r.agent)).map((row, i) => {
+                  const idx = bookOverrideRows.findIndex((r) => r.agent === row.agent);
+                  return (
+                    <div key={row.agent || `extra-${i}`} className="flex items-center gap-2">
+                      <input value={row.agent} onChange={(e) => setBookOverrideRows((prev) => prev.map((r, j) => (j === idx ? { ...r, agent: e.target.value } : r)))} placeholder={t("settings.agentName")} className={`${fieldClass} flex-1`} />
+                      <span className="text-muted-foreground">→</span>
+                      <input value={row.model} onChange={(e) => setBookOverrideRows((prev) => prev.map((r, j) => (j === idx ? { ...r, model: e.target.value } : r)))} placeholder={t("settings.modelId")} className={`${fieldClass} flex-1 font-mono`} />
+                      <button onClick={() => setBookOverrideRows((prev) => prev.filter((_, j) => j !== idx))} className="shrink-0 rounded-lg p-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"><Trash2 size={15} /></button>
+                    </div>
+                  );
+                })}
+                <button onClick={() => setBookOverrideRows((prev) => [...prev, { agent: "", model: "" }])} className={`flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium ${c.btnSecondary}`}><Plus size={14} /> {t("settings.addOverride")}</button>
+              </div>
+            </details>
+          </div>
+        )}
       </SettingsCard>
 
       <SettingsCard

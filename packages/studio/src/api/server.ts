@@ -2757,6 +2757,20 @@ export function createStudioServer(initialConfig: ProjectConfig, root: string, o
         }
       : sseSink;
     const logger = createLogger({ tag: "studio", sinks: [scopedSseSink, consoleSink] });
+    // Per-book model overrides (books/<id>/model-overrides.json) inherit from workspace overrides.
+    let modelOverrides = currentConfig.modelOverrides;
+    if (overrides?.bookIdForSettings) {
+      try {
+        const rawBookOverrides = await readFile(join(root, "books", overrides.bookIdForSettings, "model-overrides.json"), "utf-8");
+        const parsed = JSON.parse(rawBookOverrides) as { overrides?: Record<string, unknown> };
+        const bookOverrides = parsed.overrides ?? (parsed as unknown as Record<string, unknown>);
+        if (bookOverrides && typeof bookOverrides === "object" && Object.keys(bookOverrides).length > 0) {
+          modelOverrides = { ...(currentConfig.modelOverrides ?? {}), ...(bookOverrides as Record<string, string | import("@actalk/inkos-core").AgentLLMOverride>) };
+        }
+      } catch {
+        // no per-book overrides — use workspace defaults
+      }
+    }
     return {
       client: overrides?.client ?? createLLMClient(currentConfig.llm),
       model: overrides?.model ?? currentConfig.llm.model,
@@ -2766,7 +2780,7 @@ export function createStudioServer(initialConfig: ProjectConfig, root: string, o
       writingReviewRetries: currentConfig.writing?.reviewRetries ?? 1,
       chapterReviewMode,
       revisionGate: overrides?.revisionGate ?? revisionGate,
-      modelOverrides: currentConfig.modelOverrides,
+      modelOverrides,
       notifyChannels: currentConfig.notify,
       logger,
       onContextCompression: (event) => {
@@ -4162,16 +4176,31 @@ export function createStudioServer(initialConfig: ProjectConfig, root: string, o
         id: `custom:${s.name ?? "Custom"}`,
         baseUrl: s.baseUrl ?? "",
         label: s.name ?? "Custom",
+        models: s.models ?? [],
       }))
-      .filter((s) => s.baseUrl && Boolean(secrets.services[s.id]?.apiKey));
+      .filter((s) => {
+        if (!s.baseUrl) return false;
+        const secret = secrets.services[s.id]?.apiKey;
+        if (secret) return true;
+        return isApiKeyOptionalForEndpoint({ provider: "openai", baseUrl: s.baseUrl });
+      });
 
-    const groups = await Promise.all(customs.map(async (s) => ({
-      service: s.id,
-      label: s.label,
-      models: filterTextChatModels(
-        await probeModelsFromUpstream(s.baseUrl, secrets.services[s.id].apiKey, 10_000),
-      ),
-    })));
+    const groups = await Promise.all(customs.map(async (s) => {
+      const apiKey = secrets.services[s.id]?.apiKey ?? "";
+      if (!apiKey && isApiKeyOptionalForEndpoint({ provider: "openai", baseUrl: s.baseUrl })) {
+        // local/private endpoint without key — use configured model list directly
+        return {
+          service: s.id,
+          label: s.label,
+          models: filterTextChatModels(s.models.map((id) => ({ id, name: id } as any))),
+        };
+      }
+      return {
+        service: s.id,
+        label: s.label,
+        models: filterTextChatModels(await probeModelsFromUpstream(s.baseUrl, apiKey, 10_000)),
+      };
+    }));
 
     return c.json({ groups });
   });
@@ -5745,6 +5774,33 @@ export function createStudioServer(initialConfig: ProjectConfig, root: string, o
     raw.modelOverrides = overrides;
     const { writeFile: writeFileFs } = await import("node:fs/promises");
     await writeFileFs(configPath, JSON.stringify(raw, null, 2), "utf-8");
+    return c.json({ ok: true });
+  });
+
+  // --- Per-book model overrides (harvest / lof etc.) — inherit from workspace if empty ---
+  app.get("/api/v1/books/:id/model-overrides", async (c) => {
+    const id = c.req.param("id");
+    if (!isSafeBookId(id)) return c.json({ error: "Invalid book id" }, 400);
+    try {
+      const raw = await readFile(join(root, "books", id, "model-overrides.json"), "utf-8");
+      const parsed = JSON.parse(raw) as { overrides?: Record<string, unknown> };
+      return c.json({ overrides: parsed.overrides ?? {} });
+    } catch {
+      return c.json({ overrides: {} });
+    }
+  });
+
+  app.put("/api/v1/books/:id/model-overrides", async (c) => {
+    const id = c.req.param("id");
+    if (!isSafeBookId(id)) return c.json({ error: "Invalid book id" }, 400);
+    const { overrides } = await c.req.json<{ overrides: Record<string, unknown> }>();
+    const bookDir = join(root, "books", id);
+    try {
+      await stat(bookDir);
+    } catch {
+      return c.json({ error: `Book "${id}" not found` }, 404);
+    }
+    await writeFile(join(bookDir, "model-overrides.json"), JSON.stringify({ overrides }, null, 2), "utf-8");
     return c.json({ ok: true });
   });
 

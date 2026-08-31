@@ -136,6 +136,21 @@ Notes:
   `inkos.json`, never the chat session's model — see the pitfall note above.
 - localhost/private endpoints skip API-key validation (`llm-endpoint-auth.ts`).
 
+### Per-book model routing (2026-08-31: Default vs book — commercial vs hobby)
+
+Owner wants **commercial books = premium models, hobby/pilot = local**. Workspace-level `modelOverrides` alone made all books share one set. Now:
+
+- **Default (workspace)** — the template for new books and the fallback when a per-book slot is empty or a model fails.
+  - Chat default: `auto:agent` @ `192.168.55.43:3001` (Freellm-3001, `FREELLM_API_KEY`) — Studio Chat + uncovered agents.
+  - Default workers (6): `writer/reviser` → `auto:writer@3001`, `architect/planner/auditor/chapter-analyzer` → `qwen38nf@192.168.55.42:8083` (16k thinking).
+  - Stored in `workspace/inkos.json` → `llm.defaultModel` (chat) + `llm.services[]` (4 customs: Gemma4-8081, Qwen38-8082, Qwen38NF-8083, Freellm-3001) + `modelOverrides` (6).
+- **Per-book overrides** — `books/<id>/model-overrides.json` (new). `GET/PUT /api/v1/books/:id/model-overrides` in `studio/src/api/server.ts`. `buildPipelineConfig({bookIdForSettings})` merges `bookOverrides ⊃ workspaceOverrides` — per-book wins, missing slots inherit Default, and per-book file missing → pure Default.
+  - `하베스트(book-mt9r89rv)` (commercial): 6 workers → `auto:writer@3001` / `qwen38nf@8083` (currently same as Default; swap to `openrouter:nvidia/...` for paid premium when needed).
+  - `LOF(lof)` (hobby): `writer/reviser` → `gemma4@8081`, others → `qwen38nf@8083` — local-only, recreated after `book create` wiped the old dir.
+- **Studio UI** — `ProjectSettings.tsx` `Agent Model Routing` card now has a **scope dropdown**: `Default(모든 책 기본) / 하베스트 / LOF` (from `GET /books`). Default scope shows chat 1 + Default 6; book scope shows that book's 6 with `→ Default 상속` badges and saves to the book file. All model pickers are dropdowns grouped by connected service (`buildGrouped()` merges `modelsByService` + `servicesConfig` fallback for local `apiKeyOptional` customs), so `auto:agent/code/writer/default` from Freellm-3001 now appears correctly. Previous bug where `baseUrl` stuck to old service on model change fixed (now `baseUrlMap[svc] ?? existing`).
+- **Server fix** — `GET /services/models/custom` now returns configured `auto:*`/`gemma4`/`qwen38*` even without a saved secret when the endpoint is private (192.168.x.x), so ChatPage and ProjectSettings both see Freellm-3001.
+- **Data repair** — `workspace/inkos.json` Default workers corrected (`auto:writer@3001` not 8081, `qwen38nf@8083` not 8082), `harvest` book file corrected from `openrouter.ai` mismatched baseUrls to `3001/8083`, `workspace` Freellm service added.
+
 ### Manual writer mode: `export-next` (2026-08-30, owner workflow)
 
 Export Next (Dashboard book card / BookDetail) dumps the writer prompts into ONE
